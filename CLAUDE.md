@@ -1,0 +1,70 @@
+---
+id: AGENTE
+tipo: AGENTE
+titulo: Instrucciones para el agente — ZoteroReader
+estado: borrador
+version: 0.1
+autor: Omar Francisco Velazquez Juarez
+fecha: 2026-11-25
+depende_de: [VISION-00, SRS-01, SDD-01]
+trazabilidad:
+  origen: [ENUNCIADO-01]
+  afecta: [todas las sesiones del agente]
+---
+
+# CLAUDE.md — ZoteroReader
+
+<!-- Se lee en CADA sesión. Es un índice, no un diario. Se completa y se aprueba al cerrar la fase 4. -->
+
+## 1. Qué es este proyecto
+Aplicación de escritorio para Windows que deja elegir un documento de la biblioteca **local** de
+Zotero, lo resume, lo traduce completo al español y lo lee en voz alta, cuidando tablas, ecuaciones,
+figuras y cifras. Parte de módulos copiados de `PHDjournal` (que no se modifica).
+El cliente y dueño del producto es Omar Francisco Velazquez Juarez; tú eres el desarrollador.
+
+**Fase actual:** 3, sin empezar. VISION-00 (v1.1) y SRS-01 (v1.0) están `aprobado`; piloto en
+`piloto/RESULTADOS.md`. Falta la instrucción del cliente para redactar SDD-01. VISION-00 está `aprobado`.
+CR-001 está `aprobado` (sin implementar). No hay SDD ni código.
+
+## 2. Qué leer primero
+En este orden y bajo demanda, sin copiar su contenido al chat:
+`docs/BITACORA.md` §1 → `docs/ENUNCIADO-01.md` → `docs/VISION-00.md` → `docs/SRS-01.md` →
+`docs/SDD-01.md` y `docs/ADR-*.md` (cuando existan) → `docs/CR-*.md`.
+
+El método es STD-00 v1.2, del taller SDD del cliente. Estándar y plantillas:
+`https://github.com/ovelazquezj/spec-driven-development-ai-workshop`
+(`docs/estandar-sdd-taller.md` y `participante/plantillas/`).
+
+## 3. Protocolo de trabajo
+1. **Confirmar** lo que entiendes y qué archivos vas a tocar.
+2. **Validar:** lista supuestos y huecos como `PA-` o `SUP-` con su etiqueta (`[evidencia]`,
+   `[supuesto]`, `[sin soporte]`) y separa "lo exige el SRS" de "lo recomiendo".
+3. **Esperar aprobación.** Formalizar un documento no da permiso para ejecutarlo. Entre fases hay
+   una compuerta: la aprueba el cliente.
+4. **Ejecutar solo la tarea indicada** (`T-nn`) y verificar sus CA.
+
+Las decisiones se presentan al cliente una por una, con opciones y una recomendación, en lenguaje llano.
+
+## 4. Lo que el agente NO puede hacer
+- Resolver una `PA-` por su cuenta, o inventar una regla del cliente.
+- Editar un documento `aprobado`: los cambios entran por `CR-nnn`.
+- Agregar funciones fuera del SRS, ni traer de PHDjournal lo que VISION-00 §5 deja fuera.
+- Escribir en la biblioteca de Zotero (SRS-01 BR-001; la única excepción prevista depende de CR-001 y
+  no se prueba sobre colecciones reales) o tocar `PHDjournal`.
+- Gastar en la API sin autorización del cliente: cada corrida que llame al modelo se avisa antes.
+- Hacer commit o push sin que el cliente lo pida. Nunca `Co-Authored-By`.
+
+## 5. Cómo verificar
+Se define al cerrar la fase 4 (comando de la suite de pruebas y script de trazabilidad adaptado a
+Python). Regla que ya vale: tras cada tarea y cada CR se corren **todas** las pruebas, se hace la
+revisión de seguridad (SRS-01 NFR-003 a NFR-006) y cada CA queda en `docs/BITACORA.md` §2.
+
+## 6. Convenciones y relevo
+- Español en documentos, código y mensajes. Términos del glosario de SRS-01 §1, tal cual.
+- IDs inmutables y citados en todo: comentario `# FR-xx-nnn, DD-nnn` antes de cada función; un commit
+  por tarea, `T-03: FR-01-001..003`.
+- Autor de los commits: Omar Francisco Velazquez Juarez.
+- Al retomar el trabajo, registra el relevo en BITACORA §1 antes de cambiar nada.
+
+---
+<sub>Formato: STD-00 v1.2 · © 2026 Omar Francisco Velazquez Juarez · CC BY 4.0</sub>

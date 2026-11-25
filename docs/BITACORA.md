@@ -1,0 +1,88 @@
+---
+id: BITACORA
+tipo: BITACORA
+titulo: Bitácora de ZoteroReader
+estado: vivo
+version: —
+autor: Omar Francisco Velazquez Juarez
+fecha: 2026-11-25
+depende_de: [SRS-01, SDD-01]
+trazabilidad:
+  origen: []
+  afecta: [auditoría]
+---
+
+# BITACORA — ZoteroReader
+
+<!-- Una línea por evento. Lo más reciente al final. Si pasa de ~150 líneas, resume y archiva. -->
+
+## 1. Decisiones y relevos
+| Fecha/hora | Evento | Referencia |
+|---|---|---|
+| 2026-11-25 | Petición del cliente: lector por voz de Zotero local, basado en PHDjournal, con método SDD | ENUNCIADO-01 §1 |
+| 2026-11-25 | D1 a D6 decididas (cliente): ubicación, copiar de PHDjournal, API local, visión, secciones con caché y estimación, solo PDF con texto | ENUNCIADO-01 §2 |
+| 2026-11-25 | D4 ajustada (cliente): modelo Haiku 5.5. D7 aprobada (cliente): esfuerzo `high`, verificación de cifras por código, prueba piloto, modelo elegible | ENUNCIADO-01 §2 |
+| 2026-11-25 | Método fijado: STD-00 v1.2 del taller SDD del cliente. Fases 0 a 4 con Claude Code en lugar del chat socrático | CLAUDE.md |
+| 2026-11-25 | Fase 0: `CLAUDE.md` emitido como borrador desde el inicio (el estándar lo emite al cerrar la fase 4) porque el mismo agente hace las fases 0 a 4 y necesita las reglas en cada sesión | CLAUDE.md |
+| 2026-11-25 | Hallazgo: la API local de Zotero está desactivada en el equipo (403). Bloquea validar SUP-003 | SRS-01 SUP-002, PA-015 |
+| 2026-11-25 | Fase 1: VISION-00 v0.1 redactada, `en-revision`. Espera aprobación del cliente | VISION-00 |
+| 2026-11-25 | Fase 2 adelantada como borrador: SRS-01 v0.1 con 15 PA abiertas. No se aprueba antes que VISION-00 ni antes del piloto | SRS-01 §7 |
+| 2026-11-25 | Repositorio Git inicializado en `C:\dev\ZoteroReader`, rama `main`, sin commits: el primer commit lo ordena el cliente | — |
+| 2026-11-25 | **Compuerta de la fase 1 cerrada:** VISION-00 aprobada (v1.0) con una corrección del cliente: OCR de PDF escaneados | ENUNCIADO-01 D8, VISION-00 |
+| 2026-11-25 | API local de Zotero activada por el cliente. SUP-003 validado. Hallazgo: el material está en la biblioteca de grupo `GrupoEjemplo`, no en "Mi biblioteca" | SRS-01 SUP-001 a SUP-003, PA-017 |
+| 2026-11-25 | Piloto: sorteados 3 documentos de `Investigacion/Articulos/2026/Muestra`. Corrida sin autorizar todavía | SRS-01 PA-012 |
+| 2026-11-25 | SRS-01 v0.2: FR-04-008 (OCR), PA-016 a PA-018 nuevas | SRS-01 §8 |
+| 2026-11-25 | El cliente respondió 15 PA, una por una (PA-001 a PA-010, PA-013, PA-014, PA-016 a PA-018). SRS-01 v0.3: 37 FR, 118 CA. Queda abierta PA-011, que depende del piloto | SRS-01 §7 y §8 |
+| 2026-11-25 | PA-010 (guardar el resumen como nota) contradice VISION-00 §5, ya aprobada: se abrió CR-001, `propuesto`. Depende de SUP-013 `[sin soporte]` | CR-001 |
+| 2026-11-25 | CR-001 aprobado por el cliente: FR-02-003 es Should; sin regla especial para confidenciales; se intenta la escritura local. VISION-00 pasa a v1.1 | CR-001 §5 y §6 |
+| 2026-11-25 | Prueba de SUP-013: la API local de Zotero 10.0.8 atiende escrituras con clave (`/api/local/authorize`). La petición de autorización quedó en espera del cliente; no se creó ninguna nota | SRS-01 SUP-013 |
+| 2026-11-25 | SUP-013 validado: con la autorización del cliente en Zotero, se creó en "Mi biblioteca" un documento de prueba (`HYBXKDPD`) con una nota hija (`FNEI6YWB`). La clave de escritura no se guardó. Falta probar la biblioteca de grupo | SRS-01 SUP-013 |
+| 2026-11-25 | El cliente mantiene FR-07-004 (documento confidencial) como está. La clave de Claude para el piloto es la de PHDjournal (cifrada con DPAPI; se lee, no se copia) | SRS-01 FR-07-004 |
+| 2026-11-25 | Piloto autorizado por el cliente (tope 2 USD) y ejecutado: gasto real 0.71 USD. Instalados para la prueba: Tesseract 5.4 (winget) y un entorno `piloto/.venv` con RapidOCR | `piloto/RESULTADOS.md` |
+| 2026-11-25 | Hallazgos del piloto: Haiku declinó 3 páginas sin marcarlo como rechazo; la verificación de cifras da falsas alarmas; una traducción quedó cortada por límite de salida; un escaneo traía capa de texto. SRS-01 v0.5 con PA-019 a PA-024 | SRS-01 §7 |
+| 2026-11-25 | El cliente respondió PA-011 y PA-019 a PA-024. SRS-01 v0.6, `en-revision`, sin PA abiertas. Espera la aprobación del cliente (compuerta de la fase 2) | SRS-01 §7 y §8 |
+| 2026-11-25 | **Compuerta de la fase 2 cerrada:** SRS-01 aprobado por el cliente (v1.0): 37 FR, 128 CA, 0 PA abiertas, 1 supuesto `[sin soporte]` (SUP-011) | SRS-01 |
+
+## 2. Verificación
+Sin código todavía. Una fila por CA a partir de la fase 6.
+
+| Fecha/hora | CA | Resultado | Evidencia |
+|---|---|---|---|
+| | | | |
+
+## 3. Revisión de seguridad
+| Fecha/hora | Tarea o CR | Requisito ASVS | Resultado | Evidencia |
+|---|---|---|---|---|
+| | | | | |
+
+## 4. Interacción con el agente
+| Fecha/hora | Instrucción / corrección | Resultado |
+|---|---|---|
+| 2026-11-25 | "confirma lo que entiendes, espera por instrucciones" | El agente leyó PHDjournal y el estándar, confirmó y listó 6 decisiones abiertas |
+| 2026-11-25 | El cliente cambió la propuesta del agente (Opus 5.5 por defecto) por Haiku 5.5 | El agente explicó el impacto y propuso 4 compensaciones (D7), aprobadas |
+| 2026-11-25 | "aprobado, procede" | El agente redactó ENUNCIADO-01, VISION-00, SRS-01 (borrador), BITACORA y CLAUDE.md. No copió código ni diseñó: eso es fase 3 en adelante |
+| 2026-11-25 | "si debe de ser capas de hacer OCR… con ese cambio queda aprobado el documento de VISION"; pidió las PA una por una | El agente aplicó la corrección, registró la aprobación de VISION-00, validó la API local, sorteó el piloto y presentó las PA |
+
+## 5. Tablero de madurez
+El script `verificar_trazabilidad.py` del taller revisa código `.js` y `.html`. Para este proyecto
+(Python) los indicadores 4 a 7 necesitan adaptarlo: queda como tarea de la fase 4.
+
+| # | Qué se mide | Cómo se mide (fuente exacta) | Umbral | Fases 0–4 | Fases 5–6 | Tras el CR |
+|---|---|---|---|---|---|---|
+| 1 | Decisiones sin tomar | PA con estado `abierta` en SRS-01 §7 | 0 | 0 de 24 (2026-11-25) | | |
+| 2 | Requisitos verificables | FR con menos de 2 criterios de aceptación | 0 | 0 de 37 FR (SRS-01 v0.6, 2026-11-25) | | |
+| 3 | Diseño trazable | FR con diseño en SDD-01 | Y/Y | — (sin SDD) | | |
+| 4 | Código trazable | FR Must sin referencia en el código | 0 | — | | |
+| 5 | Verificación | FR Must sin verificación o en FAIL | 0 | — | | |
+| 6 | Regresión | Pruebas en FAIL en la suite completa | 0 | — | | |
+| 7 | Seguridad | Hallazgos de la revisión de NFR-003 a NFR-006 | 0 | — | | |
+| 8 | Control de cambios | CR no cerrados o sin reflejo en SRS y SDD | 0 | 1: CR-001 `aprobado`, sin implementar | — | |
+| 9 | Continuidad | Commits que no citan IDs | 0 | — (sin commits) | | |
+
+## 6. Consumo
+| Fase | Mensajes / interacciones | Nota |
+|---|---|---|
+| 0 a 2 (borrador) | 6 mensajes del cliente y 15 preguntas respondidas con opciones | Una sola sesión de Claude Code, 2026-11-25 |
+
+---
+<sub>Formato: STD-00 v1.2 · © 2026 Omar Francisco Velazquez Juarez · CC BY 4.0</sub>

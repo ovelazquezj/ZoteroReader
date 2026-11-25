@@ -1,0 +1,12 @@
+# Datos personales, claves, caché y audio: nunca se versionan
+data/
+.env
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Piloto: resultados con traducciones de artículos de terceros
+piloto/resultados/
