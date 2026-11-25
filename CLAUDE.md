@@ -22,8 +22,8 @@ Zotero, lo resume, lo traduce completo al español y lo lee en voz alta, cuidand
 figuras y cifras. Parte de módulos copiados de `PHDjournal` (que no se modifica).
 El cliente y dueño del producto es Omar Francisco Velazquez Juarez; tú eres el desarrollador.
 
-**Fase actual:** 3, sin empezar. VISION-00 (v1.1) y SRS-01 (v1.0) están `aprobado`; piloto en
-`piloto/RESULTADOS.md`. Falta la instrucción del cliente para redactar SDD-01. VISION-00 está `aprobado`.
+**Fase actual:** 4, sin empezar. VISION-00 (v1.1), SRS-01 (v1.1) y SDD-01 (v1.0) están `aprobado`;
+ADR-0001 a 0005 `aceptado`; CR-001 y CR-002 `aprobado`. Piloto en `piloto/RESULTADOS.md`. No hay código. VISION-00 está `aprobado`.
 CR-001 está `aprobado` (sin implementar). No hay SDD ni código.
 
 ## 2. Qué leer primero

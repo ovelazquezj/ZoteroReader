@@ -42,6 +42,10 @@ trazabilidad:
 | 2026-11-25 | Hallazgos del piloto: Haiku declinó 3 páginas sin marcarlo como rechazo; la verificación de cifras da falsas alarmas; una traducción quedó cortada por límite de salida; un escaneo traía capa de texto. SRS-01 v0.5 con PA-019 a PA-024 | SRS-01 §7 |
 | 2026-11-25 | El cliente respondió PA-011 y PA-019 a PA-024. SRS-01 v0.6, `en-revision`, sin PA abiertas. Espera la aprobación del cliente (compuerta de la fase 2) | SRS-01 §7 y §8 |
 | 2026-11-25 | **Compuerta de la fase 2 cerrada:** SRS-01 aprobado por el cliente (v1.0): 37 FR, 128 CA, 0 PA abiertas, 1 supuesto `[sin soporte]` (SUP-011) | SRS-01 |
+| 2026-11-25 | Primer commit (`b1db0f3`), ordenado por el cliente: fases 0 a 2 y piloto. Tesseract desinstalado | — |
+| 2026-11-25 | Fase 3: el cliente decidió copiar solo lo útil de PHDjournal, guardar en SQLite con copia legible, y 3 peticiones a la vez. SDD-01 v0.1 (`en-revision`, §1 a §5) y ADR-0001 a ADR-0005 redactados | SDD-01, ADR-0001..0005 |
+| 2026-11-25 | La copia legible en Markdown no está en SRS-01 v1.0: se abrió CR-002, `propuesto` | CR-002 |
+| 2026-11-25 | **Compuerta de la fase 3 cerrada:** el cliente aprobó SDD-01 (v1.0), ADR-0003, ADR-0005 y CR-002 (FR-03-007, Should). SRS-01 pasa a v1.1: 38 FR | SDD-01, CR-002 |
 
 ## 2. Verificación
 Sin código todavía. Una fila por CA a partir de la fase 6.
@@ -70,13 +74,13 @@ El script `verificar_trazabilidad.py` del taller revisa código `.js` y `.html`.
 | # | Qué se mide | Cómo se mide (fuente exacta) | Umbral | Fases 0–4 | Fases 5–6 | Tras el CR |
 |---|---|---|---|---|---|---|
 | 1 | Decisiones sin tomar | PA con estado `abierta` en SRS-01 §7 | 0 | 0 de 24 (2026-11-25) | | |
-| 2 | Requisitos verificables | FR con menos de 2 criterios de aceptación | 0 | 0 de 37 FR (SRS-01 v0.6, 2026-11-25) | | |
-| 3 | Diseño trazable | FR con diseño en SDD-01 | Y/Y | — (sin SDD) | | |
+| 2 | Requisitos verificables | FR con menos de 2 criterios de aceptación | 0 | 0 de 38 FR (SRS-01 v1.1, 2026-11-25) | | |
+| 3 | Diseño trazable | FR con diseño en SDD-01 | Y/Y | 38/38 en SDD-01 v1.0 (2026-11-25) | | |
 | 4 | Código trazable | FR Must sin referencia en el código | 0 | — | | |
 | 5 | Verificación | FR Must sin verificación o en FAIL | 0 | — | | |
 | 6 | Regresión | Pruebas en FAIL en la suite completa | 0 | — | | |
 | 7 | Seguridad | Hallazgos de la revisión de NFR-003 a NFR-006 | 0 | — | | |
-| 8 | Control de cambios | CR no cerrados o sin reflejo en SRS y SDD | 0 | 1: CR-001 `aprobado`, sin implementar | — | |
+| 8 | Control de cambios | CR no cerrados o sin reflejo en SRS y SDD | 0 | 2: CR-001 y CR-002 `aprobado`, sin implementar | — | |
 | 9 | Continuidad | Commits que no citan IDs | 0 | — (sin commits) | | |
 
 ## 6. Consumo

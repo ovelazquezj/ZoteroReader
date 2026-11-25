@@ -3,7 +3,7 @@ id: SRS-01
 tipo: SRS
 titulo: Requisitos de ZoteroReader
 estado: aprobado
-version: 1.0
+version: 1.1
 autor: Omar Francisco Velazquez Juarez
 fecha: 2026-11-25
 depende_de: [VISION-00]
@@ -195,6 +195,18 @@ BITACORA. Todos los demás son automáticos en la suite de pruebas, con Zotero y
 - **Decidió:** (supuesto)
 - **CA1 — Dado** una traducción con la sección 1 terminada y las demás pendientes, **cuando** se pulsa "Escuchar", **entonces** empieza la lectura de la sección 1.
 - **CA2 — Dado** que la voz termina la sección 2 y la sección 3 aún no está traducida, **cuando** llega ese punto, **entonces** la lectura se pausa, la pantalla lo indica y continúa sola cuando la sección 3 está lista.
+
+### FR-03-007 — Copia legible de la traducción
+- **Descripción:** Al quedar completa la traducción de un documento, el sistema escribe en `data/exportado/` un archivo Markdown con el título, la marca F-03, el resumen si existe y las secciones en orden.
+- **Prioridad:** Should
+- **Decidió:** (cliente, CR-002)
+- **Origen:** CR-002
+- **CA1 — Dado** un documento cuya última sección pendiente termina, **cuando** la traducción queda completa, **entonces** existe en la carpeta de exportación un archivo `.md` con el título del documento, F-03 y todas sus secciones en orden.
+- **CA2 — Dado** una traducción incompleta o con secciones fallidas, **cuando** se mira la carpeta, **entonces** no hay archivo exportado de ese documento.
+- **CA3 — Dado** una sección marcada, **cuando** se exporta, **entonces** el archivo lleva en esa sección el aviso M-09 con sus cifras faltantes.
+- **CA4 — Dado** un documento confidencial, **cuando** su traducción queda completa, **entonces** el archivo se escribe solo en la carpeta de datos de ZoteroReader y nada sale del equipo.
+- **CA5 — Dado** un título con caracteres no válidos para un nombre de archivo o con `..`, **cuando** se exporta, **entonces** el nombre se limpia y el archivo queda dentro de la carpeta de exportación.
+- **CA6 — Dado** un documento con resumen y traducción completa, **cuando** se exporta, **entonces** el resumen aparece al inicio del archivo, antes de la primera sección.
 
 ### FR-04-001 — Tablas dichas con palabras
 - **Descripción:** Por cada tabla del original, la traducción conserva en pantalla la tabla completa, con sus encabezados traducidos y todos sus valores. Para la voz lleva una descripción **resumida**: su título traducido, qué representan filas y columnas, y lo destacado (máximos, mínimos y la comparación principal). La voz nunca recita la tabla valor por valor.
@@ -489,6 +501,7 @@ cliente la confirma o la cambia.
 | 0.5 | 2026-11-25 | Resultados del piloto: SUP-006, SUP-008, SUP-012 y SUP-014 actualizados; PA-011 con propuesta; PA-019 a PA-024 nuevas | `piloto/RESULTADOS.md` |
 | 0.6 | 2026-11-25 | Respuestas del cliente a PA-011 y PA-019 a PA-024: CA nuevos en FR-01-004, FR-02-001, FR-04-005, FR-04-008, FR-06-002 y FR-06-003; definición de Cifra; NFR-008 y NFR-009 con umbral; BR-006. Sin PA abiertas: pasa a `en-revision` | Sesión del 2026-11-25 |
 | 1.0 | 2026-11-25 | Aprobado por el cliente, sin cambios sobre la v0.6 | "SRS-01 aprobado" |
+| 1.1 | 2026-11-25 | FR-03-007 nuevo (copia legible en Markdown) | CR-002 |
 
 ---
 <sub>Formato: STD-00 v1.2 · © 2026 Omar Francisco Velazquez Juarez · CC BY 4.0</sub>
