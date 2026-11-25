@@ -3,7 +3,7 @@ id: SDD-01
 tipo: SDD
 titulo: Diseño de ZoteroReader
 estado: aprobado
-version: 1.0
+version: 1.1
 autor: Omar Francisco Velazquez Juarez
 fecha: 2026-11-25
 depende_de: [SRS-01]
@@ -17,8 +17,8 @@ trazabilidad:
 # SDD-01 — Diseño de ZoteroReader
 
 > **Aprobado por el cliente el 2026-11-25 (v1.0).** Desde ahora cambia solo por `CR-nnn`.
-> **Fase 3 (Diseñar): §1 a §5.** El plan de tareas (§6) es de la fase 4 y se redacta cuando el
-> cliente apruebe este diseño. Marcas: `(cliente)` lo decidió Omar; `(supuesto)` lo propone el agente.
+> **Fase 3 (Diseñar): §1 a §5.** El plan de tareas (§6) se añadió en la fase 4 (v1.1), como prevé el
+> estándar, y el cliente lo aprobó el 2026-11-25. Marcas: `(cliente)` lo decidió Omar; `(supuesto)` lo propone el agente.
 
 ## 1. Vista general
 Aplicación de escritorio en Python 3.13 con PySide6. Un paquete `zoteroreader/` con la lógica
@@ -191,19 +191,54 @@ CONFIG = {
 - RapidOCR tarda unos 30 s por página: un escaneo largo retrasa la verificación, no la traducción.
 
 ## 6. Plan de tareas
-Fase 4. Se redacta al aprobarse este diseño.
+Fase 4. Una tarea = una instrucción al agente = un commit (`T-nn: FR-…`). Una tarea termina cuando
+sus CA están en PASS, **todas** las pruebas anteriores siguen pasando, la revisión de seguridad está
+anotada en BITACORA §3 y cada CA tiene su línea en BITACORA §2. Los CA `[manual]` los verifica el
+cliente. Ninguna prueba automática usa la red ni gasta (DD-014); las dos tareas que sí gastan lo dicen.
+
+| Tarea | Descripción | Implementa | Se verifica con | Hito |
+|---|---|---|---|---|
+| T-01 | Esqueleto: paquete `zoteroreader/`, entorno, `requirements.txt`, `pytest`, `textos.py` (M-01 a M-15, F-01 a F-03) y CONFIG | SDD-01 §4; NFR-006 | Prueba que compara cada texto con la tabla de SRS-01 §3.0; búsqueda de `eval`/`exec`; el script de trazabilidad corre | Mínimo |
+| T-02 | `config.py` copiado de PHDjournal: preferencias y secretos cifrados (DD-001) | FR-07-001 (lógica), FR-07-002/CA1, NFR-003 | Pruebas de FR-07-001/CA2-3, FR-07-002/CA1 y NFR-003 con una clave de prueba | Mínimo |
+| T-03 | `almacen.py`: base SQLite, huella del PDF, guardado por página (DD-002) | FR-02-002, FR-03-005, BR-010, NFR-010 | Pruebas de FR-02-002/CA1, FR-03-005/CA1-2, BR-010 y NFR-010 (cierre simulado a mitad de una traducción) | Mínimo |
+| T-04 | `zotero_local.py`, lectura: bibliotecas, colecciones, documentos, adjuntos, PDF sueltos, subcolecciones; lanzar Zotero (DD-003) | FR-01-001, FR-01-002, FR-01-003/CA4, NFR-002 | Pruebas de FR-01-001/CA1-6 y FR-01-002/CA1-5 con Zotero simulado; registro de peticiones: 0 escrituras | Mínimo |
+| T-05 | `pdfdoc.py`: validar ruta, clasificar páginas, extraer bloques, detectar secciones, referencias y apéndices (DD-010) | FR-01-004, FR-03-001, BR-007, NFR-004 | Pruebas de FR-01-004/CA1-4, FR-03-001/CA1-2 y NFR-004 con PDF generados en la prueba | Mínimo |
+| T-06 | `modelo.py`: estimación local, petición con esfuerzo alto, rechazo, corte y continuación, negativa encubierta, consumo (DD-007) | FR-06-001 (lógica), FR-06-002/CA1-2 y CA5-6, FR-06-003 (lógica), FR-07-002/CA2-3, BR-004, BR-009, NFR-006, NFR-007 | Pruebas con el modelo simulado, incluido un PDF con instrucciones dentro (NFR-006) | Mínimo |
+| T-07 | `resumen.py`: instrucción, 5 apartados, extensión, resúmenes parciales | FR-02-001, FR-06-002/CA3, BR-005, BR-006 | Pruebas de FR-02-001/CA1-2 y CA4, FR-06-002/CA3. FR-02-001/CA3 `[manual]` | Mínimo |
+| T-08 | `cifras.py`: extracción con exclusiones y verificación (DD-009). Incluye medir las exclusiones sobre las páginas del piloto, sin modelo | FR-04-004/CA1, FR-04-005/CA1-4 y CA6-7, NFR-001 | Pruebas de cada CA; informe de falsas alarmas sobre las traducciones ya guardadas en `piloto/resultados/` | Mínimo |
+| T-09 | `traduccion.py`: una página por petición, 3 a la vez, contexto entre páginas, armado de secciones, marcas de tabla, figura y ecuación, documento en español, cancelar y reanudar (DD-004, DD-006, DD-008) | FR-03-002, FR-03-003, FR-03-004, FR-03-005, FR-04-001, FR-04-002, FR-04-003, FR-06-002/CA4 | Pruebas con el modelo simulado de todos sus CA automáticos. FR-03-002/CA3 y FR-04-001/CA5 `[manual]` | Mínimo |
+| T-10 | **Medición real, con gasto** (tope 0.50 USD, lo autoriza el cliente): un artículo del piloto traducido de página en página. Mide DD-008 (frases partidas), DD-009 (falsas alarmas), coste y tiempo | NFR-008, NFR-009; valida DD-008 y DD-009 | Resultados en BITACORA §2. Si DD-008 o DD-009 fallan, se abre un CR antes de seguir | Mínimo |
+| T-11 | `ocr.py` y páginas escaneadas: imagen al modelo, RapidOCR, tres lecturas en la verificación (DD-005) | FR-04-008, FR-04-005/CA5, BR-008 | Pruebas de FR-04-008/CA1-7 con el OCR y el modelo simulados; una prueba con RapidOCR real sobre una página generada | Mínimo |
+| T-12 | `voz_texto.py`: texto para voz, unidades y notaciones, avisos de sección (DD-011) | FR-05-004, FR-04-004/CA2-3, FR-04-006/CA2-3, FR-05-001/CA3, FR-05-002/CA1-2 | Pruebas de cada CA | Mínimo |
+| T-13 | `tts.py` copiado de PHDjournal: síntesis, respaldo local, caché de audio, motor forzado en confidenciales (DD-001, DD-013) | FR-05-001 (lógica), FR-07-004/CA2-3, BR-011 | Pruebas con los motores simulados; registro de destinos de red | Mínimo |
+| T-14 | Pantalla base: ventana de tres zonas, árbol, lista, ficha, hilos de trabajo; texto siempre como texto plano (DD-012) | FR-01-001 a FR-01-004 (pantalla), NFR-005 | Pruebas de componentes: FR-01-003/CA1-4 y NFR-005 | Mínimo |
+| T-15 | Pantalla de operaciones: estimación F-01, resumir, traducir, progreso, cancelar, reintentar, sección marcada, rechazo | FR-02-001, FR-02-002/CA2, FR-03-004, FR-06-001, FR-06-003, FR-04-006/CA1 | Pruebas de componentes de sus CA | Mínimo |
+| T-16 | Lectura: reproductor, Escuchar, Pausar, Reanudar, Detener | FR-05-001, FR-05-002, FR-05-003, FR-04-006 | Pruebas de FR-05-001/CA2, FR-05-002/CA3, FR-05-003/CA1-2. FR-05-001/CA1 `[manual]` | Mínimo |
+| T-17 | Configuración: clave con "Probar clave", modelo, marca de confidencial | FR-07-001, FR-07-002, FR-07-004 | Pruebas de sus CA | Mínimo |
+| T-18 | Cierre del hito mínimo: sesión completa registrada (NFR-002, NFR-011), revisión de seguridad NFR-003 a NFR-006, tablero de madurez; el cliente verifica los CA `[manual]` con un documento real (gasta lo de un documento) | NFR-002, NFR-011, NFR-012; VISION-00 §7 | BITACORA §2 y §3 completas; script de trazabilidad sin hallazgos críticos | Mínimo |
+| T-19 | Escuchar mientras se traduce | FR-03-006 | Pruebas de FR-03-006/CA1-2 | Deseable |
+| T-20 | Navegar entre secciones, velocidad y elección de voz | FR-05-005, FR-07-003 | Pruebas de sus CA. FR-07-003/CA2 `[manual]` | Deseable |
+| T-21 | Avisos de voz de respaldo y reutilización del audio en pantalla | FR-05-006, FR-05-007 | Pruebas de sus CA | Deseable |
+| T-22 | Consumo real por documento y estado en la lista | FR-06-004, FR-06-005 | Pruebas de sus CA | Deseable |
+| T-23 | Guardar el resumen como nota en Zotero. Antes: probar la escritura en la biblioteca de grupo sobre un documento de prueba, con permiso del cliente (SUP-013) | FR-02-003, BR-001, NFR-002 | Pruebas de FR-02-003/CA1-5 con Zotero simulado; una prueba real anotada en BITACORA | Deseable |
+| T-24 | Copia legible en Markdown (CR-002) | FR-03-007 | Pruebas de FR-03-007/CA1-6 | Deseable |
+| T-25 | Releer una tabla o figura en alta resolución. Antes: comprobar SUP-011 con una petición real (gasto menor de 0.05 USD) | FR-04-007 | Pruebas de FR-04-007/CA1-2; resultado de SUP-011 en BITACORA | Deseable |
+
+Orden: T-01 a T-18 completan el hito mínimo; no se empieza T-19 sin cerrar T-18 (VISION-00 §4).
+Los 38 FR vigentes tienen al menos una tarea.
 
 ## 7. Convención de trazabilidad en el código
 Comentario antes de cada función o clase: `# FR-01-003, DD-004`. Código copiado de PHDjournal:
 cabecera `# Procedencia: PHDjournal v1.1.0, <archivo>; adaptado (DD-001)`. Pruebas: el nombre cita el
 criterio, `test_fr_04_005_ca2_cifra_alterada`. Commits: `T-03: FR-01-001..003`.
-El script de trazabilidad del taller se adapta a `.py` en la fase 4.
+El script de trazabilidad, adaptado a `.py`, está en `herramientas/verificar_trazabilidad.py`.
 
 ## 8. Historial
 | Versión | Fecha | Cambio | Origen |
 |---|---|---|---|
 | 0.1 | 2026-11-25 | Diseño inicial, §1 a §5 | SRS-01 v1.0, `piloto/RESULTADOS.md` |
 | 1.0 | 2026-11-25 | Aprobado por el cliente; incorpora FR-03-007 | SRS-01 v1.1, CR-002 |
+| 1.1 | 2026-11-25 | §6 Plan de tareas (T-01 a T-25), fase 4. No cambia §1 a §5 | STD-00, fase 4 |
 
 ---
 <sub>Formato: STD-00 v1.2 · © 2026 Omar Francisco Velazquez Juarez · CC BY 4.0</sub>

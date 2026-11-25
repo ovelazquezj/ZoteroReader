@@ -46,6 +46,8 @@ trazabilidad:
 | 2026-11-25 | Fase 3: el cliente decidió copiar solo lo útil de PHDjournal, guardar en SQLite con copia legible, y 3 peticiones a la vez. SDD-01 v0.1 (`en-revision`, §1 a §5) y ADR-0001 a ADR-0005 redactados | SDD-01, ADR-0001..0005 |
 | 2026-11-25 | La copia legible en Markdown no está en SRS-01 v1.0: se abrió CR-002, `propuesto` | CR-002 |
 | 2026-11-25 | **Compuerta de la fase 3 cerrada:** el cliente aprobó SDD-01 (v1.0), ADR-0003, ADR-0005 y CR-002 (FR-03-007, Should). SRS-01 pasa a v1.1: 38 FR | SDD-01, CR-002 |
+| 2026-11-25 | Fase 4: plan de tareas T-01 a T-25 en SDD-01 §6 (v1.1); script de trazabilidad adaptado a Python en `herramientas/`; `CLAUDE.md` v0.2 con el procedimiento de verificación. Espera la aprobación del cliente | SDD-01 §6, CLAUDE.md §5 |
+| 2026-11-25 | **Compuerta de la fase 4 cerrada:** el cliente aprobó el plan de tareas (SDD-01 v1.1) y `CLAUDE.md` (v1.0). Repositorio privado creado en GitHub por orden del cliente | SDD-01 §6, CLAUDE.md |
 
 ## 2. Verificación
 Sin código todavía. Una fila por CA a partir de la fase 6.
@@ -68,8 +70,8 @@ Sin código todavía. Una fila por CA a partir de la fase 6.
 | 2026-11-25 | "si debe de ser capas de hacer OCR… con ese cambio queda aprobado el documento de VISION"; pidió las PA una por una | El agente aplicó la corrección, registró la aprobación de VISION-00, validó la API local, sorteó el piloto y presentó las PA |
 
 ## 5. Tablero de madurez
-El script `verificar_trazabilidad.py` del taller revisa código `.js` y `.html`. Para este proyecto
-(Python) los indicadores 4 a 7 necesitan adaptarlo: queda como tarea de la fase 4.
+Fuente de los indicadores 2 a 5 y 8 a 9: `herramientas/verificar_trazabilidad.py`, adaptado a Python
+en la fase 4.
 
 | # | Qué se mide | Cómo se mide (fuente exacta) | Umbral | Fases 0–4 | Fases 5–6 | Tras el CR |
 |---|---|---|---|---|---|---|
