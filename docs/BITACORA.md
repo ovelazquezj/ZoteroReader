@@ -52,6 +52,7 @@ trazabilidad:
 | 2026-11-26 | T-01 terminada. CR-003 (usar `httpx2`, la librería que ya trae `anthropic`) creado por orden del cliente, aplicado y verificado: SDD-01 pasa a v1.2. SRS-01 no cambia | CR-003, SDD-01 §1 |
 | 2026-11-26 | T-01 subida a GitHub (`84d50d4`). El cliente indicó proceder: T-02 (preferencias y secretos cifrados, copiados de PHDjournal). No se copió la lectura de la clave desde la variable de entorno `ANTHROPIC_API_KEY`: no está en el SRS | SDD-01 §6, DD-001 |
 | 2026-11-26 | T-02 subida a GitHub (`059c73b`). El cliente indicó proceder: T-03 (`almacen.py`). Decisión de diseño menor del agente: la marca de confidencial se hereda entre los PDF de un mismo documento de Zotero, para que cambiar el archivo no la quite | SDD-01 §6, DD-002 |
+| 2026-11-26 | T-03 subida a GitHub (`1c34096`). El cliente indicó proceder: T-04 (lectura de Zotero). Hallazgo: la API local de Zotero tardó a ratos más de 15 s y dejó peticiones sin responder; el cliente espera hasta 60 s por respuesta | SDD-01 §6, DD-003, DD-012 |
 
 ## 2. Verificación
 Una fila por criterio verificado; la más reciente manda.
@@ -73,6 +74,21 @@ Una fila por criterio verificado; la más reciente manda.
 | 2026-11-26 | T-03 · BR-010: si el PDF cambia, lo guardado deja de usarse | PASS | `test_br_010_*` (3 pruebas) |
 | 2026-11-26 | NFR-010 | PASS | `test_nfr_010_*` (2 pruebas): un proceso aparte guarda 3 páginas y muere con la cuarta a medias; al reabrir hay 3 hechas y 0 a medias. Con el modelo simulado se repite en T-09 |
 | 2026-11-26 | T-03 · suite completa y script de trazabilidad | PASS | 70 de 70 pruebas. Script: críticos solo del tipo "FR Must sin referencia en el código" |
+| 2026-11-26 | FR-01-001/CA1 | PASS (lógica) | `test_fr_01_001_ca1_*` con Zotero simulado. El árbol y los avisos en pantalla se verifican en T-14 |
+| 2026-11-26 | FR-01-001/CA2 | PASS (lógica) | `test_fr_01_001_ca2_*` con Zotero simulado. El árbol y los avisos en pantalla se verifican en T-14 |
+| 2026-11-26 | FR-01-001/CA3 | PASS (lógica) | `test_fr_01_001_ca3_*` con Zotero simulado. El árbol y los avisos en pantalla se verifican en T-14 |
+| 2026-11-26 | FR-01-001/CA4 | PASS (lógica) | `test_fr_01_001_ca4_*` con Zotero simulado. El árbol y los avisos en pantalla se verifican en T-14 |
+| 2026-11-26 | FR-01-001/CA5 | PASS (lógica) | `test_fr_01_001_ca5_*` con Zotero simulado. El árbol y los avisos en pantalla se verifican en T-14 |
+| 2026-11-26 | FR-01-001/CA6 | PASS (lógica) | `test_fr_01_001_ca6_*` con Zotero simulado. El árbol y los avisos en pantalla se verifican en T-14 |
+| 2026-11-26 | FR-01-002/CA1 | PASS (lógica) | `test_fr_01_002_ca1_*` con Zotero simulado. La lista en pantalla se verifica en T-14 |
+| 2026-11-26 | FR-01-002/CA2 | PASS (lógica) | `test_fr_01_002_ca2_*` con Zotero simulado. La lista en pantalla se verifica en T-14 |
+| 2026-11-26 | FR-01-002/CA3 | PASS (lógica) | `test_fr_01_002_ca3_*` con Zotero simulado. La lista en pantalla se verifica en T-14 |
+| 2026-11-26 | FR-01-002/CA4 | PASS (lógica) | `test_fr_01_002_ca4_*` con Zotero simulado. La lista en pantalla se verifica en T-14 |
+| 2026-11-26 | FR-01-002/CA5 | PASS (lógica) | `test_fr_01_002_ca5_*` con Zotero simulado. La lista en pantalla se verifica en T-14 |
+| 2026-11-26 | FR-01-003/CA4 | PASS (lógica) | `test_fr_01_003_ca4_*`: los PDF de un documento, el primero por delante. La lista para cambiar se verifica en T-14 |
+| 2026-11-26 | NFR-002 | PASS | `test_nfr_002_*` (2 pruebas): una sesión de lectura completa registra solo GET a `127.0.0.1`; el módulo no contiene ningún verbo de escritura. Se repite con la sesión completa en T-18 |
+| 2026-11-26 | T-04 · lectura real de Zotero 10.0.8, solo GET | PASS | 2 bibliotecas, 3 y 48 colecciones; `Muestra`: 10 documentos y el PDF suelto `suelto.pdf`, 10 archivos presentes en disco; `2027`: 0 sin la casilla y 11 con ella. 11 peticiones, todas GET |
+| 2026-11-26 | T-04 · suite completa y script de trazabilidad | PASS | 95 de 95 pruebas. Script: críticos solo del tipo "FR Must sin referencia en el código" |
 
 ## 3. Revisión de seguridad
 | Fecha/hora | Tarea o CR | Requisito ASVS | Resultado | Evidencia |
@@ -83,6 +99,9 @@ Una fila por criterio verificado; la más reciente manda.
 | 2026-11-26 | T-02 | NFR-006 (ASVS 1.3.2) | Sin hallazgos | La prueba permanente cubre `config.py`. El JSON de preferencias se lee con `json`, se filtra por campo y por tipo |
 | 2026-11-26 | T-03 | NFR-006 (ASVS 1.3.2) e inyección SQL | Sin hallazgos | Todas las consultas llevan parámetros; ninguna arma SQL con texto. Prueba con un título `'); DROP TABLE…`: se guarda literal |
 | 2026-11-26 | T-03 | NFR-003 | Sin hallazgos | La base no guarda claves. `data/zoteroreader.db` queda fuera del repositorio |
+| 2026-11-26 | T-04 | NFR-002 (BR-001) | Sin hallazgos | Una sola puerta de salida (`_get`), solo GET, anfitrión fijo `127.0.0.1`, sin redirecciones ni variables de proxy del entorno |
+| 2026-11-26 | T-04 | NFR-004 (ASVS 2.2.1), parte de entrada | Sin hallazgos | Las claves de Zotero se validan (8 letras o dígitos) antes de formar una ruta; solo se acepta un enlace `file:///` local. La validación de la ruta del PDF antes de abrirlo es de T-05 |
+| 2026-11-26 | T-04 | NFR-006 (ASVS 1.3.2) | Sin hallazgos | Zotero se lanza con `subprocess.Popen` y lista de argumentos, sin intérprete de órdenes; la prueba permanente cubre el módulo |
 
 ## 4. Interacción con el agente
 | Fecha/hora | Instrucción / corrección | Resultado |
@@ -103,7 +122,7 @@ en la fase 4.
 | 3 | Diseño trazable | FR con diseño en SDD-01 | Y/Y | 38/38 en SDD-01 v1.0 (2026-11-25) | | |
 | 4 | Código trazable | FR Must sin referencia en el código | 0 | — | | |
 | 5 | Verificación | FR Must sin verificación o en FAIL | 0 | — | | |
-| 6 | Regresión | Pruebas en FAIL en la suite completa | 0 | — | 0 de 70 tras T-03 (2026-11-26) | |
+| 6 | Regresión | Pruebas en FAIL en la suite completa | 0 | — | 0 de 95 tras T-04 (2026-11-26) | |
 | 7 | Seguridad | Hallazgos de la revisión de NFR-003 a NFR-006 | 0 | — | | |
 | 8 | Control de cambios | CR no cerrados o sin reflejo en SRS y SDD | 0 | 2: CR-001 y CR-002 `aprobado`, sin implementar | 2 tras T-01: CR-001 y CR-002 sin implementar; CR-003 `verificado` (2026-11-26) | |
 | 9 | Continuidad | Commits que no citan IDs | 0 | — (sin commits) | | |
