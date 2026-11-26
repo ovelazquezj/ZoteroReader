@@ -51,6 +51,7 @@ trazabilidad:
 | 2026-11-26 | Relevo: sesión nueva de Claude Code. El cliente indicó continuar: empieza la fase 5 con T-01 (esqueleto, textos y CONFIG). Sin gasto ni escritura en Zotero | SDD-01 §6 |
 | 2026-11-26 | T-01 terminada. CR-003 (usar `httpx2`, la librería que ya trae `anthropic`) creado por orden del cliente, aplicado y verificado: SDD-01 pasa a v1.2. SRS-01 no cambia | CR-003, SDD-01 §1 |
 | 2026-11-26 | T-01 subida a GitHub (`84d50d4`). El cliente indicó proceder: T-02 (preferencias y secretos cifrados, copiados de PHDjournal). No se copió la lectura de la clave desde la variable de entorno `ANTHROPIC_API_KEY`: no está en el SRS | SDD-01 §6, DD-001 |
+| 2026-11-26 | T-02 subida a GitHub (`059c73b`). El cliente indicó proceder: T-03 (`almacen.py`). Decisión de diseño menor del agente: la marca de confidencial se hereda entre los PDF de un mismo documento de Zotero, para que cambiar el archivo no la quite | SDD-01 §6, DD-002 |
 
 ## 2. Verificación
 Una fila por criterio verificado; la más reciente manda.
@@ -66,6 +67,12 @@ Una fila por criterio verificado; la más reciente manda.
 | 2026-11-26 | FR-07-002/CA1 | PASS (lógica) | `test_fr_07_002_ca1_instalacion_nueva_usa_haiku_5_5`. La pantalla de Configuración se verifica en T-17 |
 | 2026-11-26 | NFR-003 | PASS | `test_nfr_003_*` (3 pruebas) con DPAPI real y una clave de prueba: 0 apariciones en `config.json`, en el registro y en `repr` |
 | 2026-11-26 | T-02 · suite completa y script de trazabilidad | PASS | 48 de 48 pruebas. Script: 18 críticos, todos "FR Must sin referencia en el código"; 0 de otro tipo |
+| 2026-11-26 | FR-02-002/CA1 | PASS (lógica) | `test_fr_02_002_ca1_el_resumen_sigue_tras_cerrar_y_abrir`: el resumen y su modelo se leen de la base, sin modelo. La pantalla se verifica en T-15 |
+| 2026-11-26 | FR-03-005/CA1 | PASS (lógica) | `test_fr_03_005_ca1_con_2_de_6_quedan_4_pendientes`. La estimación y las peticiones se verifican en T-09 |
+| 2026-11-26 | FR-03-005/CA2 | PASS (lógica) | `test_fr_03_005_ca2_completa_tras_reiniciar_no_deja_nada_pendiente`. Las 0 peticiones se verifican en T-09 |
+| 2026-11-26 | T-03 · BR-010: si el PDF cambia, lo guardado deja de usarse | PASS | `test_br_010_*` (3 pruebas) |
+| 2026-11-26 | NFR-010 | PASS | `test_nfr_010_*` (2 pruebas): un proceso aparte guarda 3 páginas y muere con la cuarta a medias; al reabrir hay 3 hechas y 0 a medias. Con el modelo simulado se repite en T-09 |
+| 2026-11-26 | T-03 · suite completa y script de trazabilidad | PASS | 70 de 70 pruebas. Script: críticos solo del tipo "FR Must sin referencia en el código" |
 
 ## 3. Revisión de seguridad
 | Fecha/hora | Tarea o CR | Requisito ASVS | Resultado | Evidencia |
@@ -74,6 +81,8 @@ Una fila por criterio verificado; la más reciente manda.
 | 2026-11-26 | T-01 | NFR-003, NFR-004, NFR-005 | No aplica todavía | T-01 no maneja claves, rutas ni pantalla. `data/` y `.venv/` siguen fuera del repositorio |
 | 2026-11-26 | T-02 | NFR-003 (ASVS 5.0, secretos) | Sin hallazgos | Los secretos solo existen cifrados con DPAPI, con un dominio por secreto; `repr` no los expone; escritura atómica sin archivo temporal sobrante; `data/` fuera del repositorio |
 | 2026-11-26 | T-02 | NFR-006 (ASVS 1.3.2) | Sin hallazgos | La prueba permanente cubre `config.py`. El JSON de preferencias se lee con `json`, se filtra por campo y por tipo |
+| 2026-11-26 | T-03 | NFR-006 (ASVS 1.3.2) e inyección SQL | Sin hallazgos | Todas las consultas llevan parámetros; ninguna arma SQL con texto. Prueba con un título `'); DROP TABLE…`: se guarda literal |
+| 2026-11-26 | T-03 | NFR-003 | Sin hallazgos | La base no guarda claves. `data/zoteroreader.db` queda fuera del repositorio |
 
 ## 4. Interacción con el agente
 | Fecha/hora | Instrucción / corrección | Resultado |
@@ -94,7 +103,7 @@ en la fase 4.
 | 3 | Diseño trazable | FR con diseño en SDD-01 | Y/Y | 38/38 en SDD-01 v1.0 (2026-11-25) | | |
 | 4 | Código trazable | FR Must sin referencia en el código | 0 | — | | |
 | 5 | Verificación | FR Must sin verificación o en FAIL | 0 | — | | |
-| 6 | Regresión | Pruebas en FAIL en la suite completa | 0 | — | 0 de 48 tras T-02 (2026-11-26) | |
+| 6 | Regresión | Pruebas en FAIL en la suite completa | 0 | — | 0 de 70 tras T-03 (2026-11-26) | |
 | 7 | Seguridad | Hallazgos de la revisión de NFR-003 a NFR-006 | 0 | — | | |
 | 8 | Control de cambios | CR no cerrados o sin reflejo en SRS y SDD | 0 | 2: CR-001 y CR-002 `aprobado`, sin implementar | 2 tras T-01: CR-001 y CR-002 sin implementar; CR-003 `verificado` (2026-11-26) | |
 | 9 | Continuidad | Commits que no citan IDs | 0 | — (sin commits) | | |
