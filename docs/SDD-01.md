@@ -3,7 +3,7 @@ id: SDD-01
 tipo: SDD
 titulo: Diseño de ZoteroReader
 estado: aprobado
-version: 1.1
+version: 1.2
 autor: Omar Francisco Velazquez Juarez
 fecha: 2026-11-25
 depende_de: [SRS-01]
@@ -42,7 +42,7 @@ modelo simulados.
 | `exportar.py` | Copia legible en Markdown de una traducción terminada (CR-002) | FR-03-007 |
 | `ui/` | Ventana de tres zonas (bibliotecas, documentos, lector), diálogo de estimación, Configuración, reproductor e hilos de trabajo | FR-01-*, FR-05-003, FR-05-005, FR-06-001, FR-06-005, FR-07-*, NFR-005 |
 
-Dependencias: `PySide6`, `anthropic`, `pymupdf`, `httpx`, `edge-tts`, `pyttsx3`, `pywin32`,
+Dependencias: `PySide6`, `anthropic`, `pymupdf`, `httpx2` (CR-003), `edge-tts`, `pyttsx3`, `pywin32`,
 `rapidocr-onnxruntime`. Pruebas: `pytest`. (supuesto)
 
 ## 2. Estados u operaciones
@@ -239,6 +239,7 @@ El script de trazabilidad, adaptado a `.py`, está en `herramientas/verificar_tr
 | 0.1 | 2026-11-25 | Diseño inicial, §1 a §5 | SRS-01 v1.0, `piloto/RESULTADOS.md` |
 | 1.0 | 2026-11-25 | Aprobado por el cliente; incorpora FR-03-007 | SRS-01 v1.1, CR-002 |
 | 1.1 | 2026-11-25 | §6 Plan de tareas (T-01 a T-25), fase 4. No cambia §1 a §5 | STD-00, fase 4 |
+| 1.2 | 2026-11-26 | §1: la librería HTTP es `httpx2`, no `httpx` | CR-003 |
 
 ---
 <sub>Formato: STD-00 v1.2 · © 2026 Omar Francisco Velazquez Juarez · CC BY 4.0</sub>

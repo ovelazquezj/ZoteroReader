@@ -48,18 +48,24 @@ trazabilidad:
 | 2026-11-25 | **Compuerta de la fase 3 cerrada:** el cliente aprobó SDD-01 (v1.0), ADR-0003, ADR-0005 y CR-002 (FR-03-007, Should). SRS-01 pasa a v1.1: 38 FR | SDD-01, CR-002 |
 | 2026-11-25 | Fase 4: plan de tareas T-01 a T-25 en SDD-01 §6 (v1.1); script de trazabilidad adaptado a Python en `herramientas/`; `CLAUDE.md` v0.2 con el procedimiento de verificación. Espera la aprobación del cliente | SDD-01 §6, CLAUDE.md §5 |
 | 2026-11-25 | **Compuerta de la fase 4 cerrada:** el cliente aprobó el plan de tareas (SDD-01 v1.1) y `CLAUDE.md` (v1.0). Repositorio privado creado en GitHub por orden del cliente | SDD-01 §6, CLAUDE.md |
+| 2026-11-26 | Relevo: sesión nueva de Claude Code. El cliente indicó continuar: empieza la fase 5 con T-01 (esqueleto, textos y CONFIG). Sin gasto ni escritura en Zotero | SDD-01 §6 |
+| 2026-11-26 | T-01 terminada. CR-003 (usar `httpx2`, la librería que ya trae `anthropic`) creado por orden del cliente, aplicado y verificado: SDD-01 pasa a v1.2. SRS-01 no cambia | CR-003, SDD-01 §1 |
 
 ## 2. Verificación
-Sin código todavía. Una fila por CA a partir de la fase 6.
+Una fila por criterio verificado; la más reciente manda.
 
 | Fecha/hora | CA | Resultado | Evidencia |
 |---|---|---|---|
-| | | | |
+| 2026-11-26 | T-01 · SRS-01 §3.0: los 18 textos (M-01 a M-15, F-01 a F-03) iguales a la tabla | PASS | `tests/test_t01_textos.py`: 27 pruebas; lee la tabla del propio SRS |
+| 2026-11-26 | T-01 · SDD-01 §4: CONFIG igual al diseño | PASS | `tests/test_t01_config.py`: 2 pruebas; lee el bloque del propio SDD |
+| 2026-11-26 | NFR-006, parte 1 de 2: búsqueda de `eval`/`exec` y equivalentes en `zoteroreader/` | PASS | `tests/test_nfr_006_sin_ejecucion_dinamica.py`: 0 usos. La parte 2 (PDF con instrucciones) es de T-06 |
+| 2026-11-26 | T-01 · suite completa y script de trazabilidad | PASS | 31 de 31 pruebas. El script corre: 19 críticos, todos "FR Must sin referencia en el código", esperados hasta construir cada tarea; 0 de otro tipo |
 
 ## 3. Revisión de seguridad
 | Fecha/hora | Tarea o CR | Requisito ASVS | Resultado | Evidencia |
 |---|---|---|---|---|
-| | | | | |
+| 2026-11-26 | T-01 | NFR-006 (ASVS 1.3.2) | Sin hallazgos | Prueba automática permanente sobre todo el paquete: sin `eval`, `exec`, `compile`, `__import__`, `pickle`, `os.system` ni `shell=` |
+| 2026-11-26 | T-01 | NFR-003, NFR-004, NFR-005 | No aplica todavía | T-01 no maneja claves, rutas ni pantalla. `data/` y `.venv/` siguen fuera del repositorio |
 
 ## 4. Interacción con el agente
 | Fecha/hora | Instrucción / corrección | Resultado |
@@ -80,9 +86,9 @@ en la fase 4.
 | 3 | Diseño trazable | FR con diseño en SDD-01 | Y/Y | 38/38 en SDD-01 v1.0 (2026-11-25) | | |
 | 4 | Código trazable | FR Must sin referencia en el código | 0 | — | | |
 | 5 | Verificación | FR Must sin verificación o en FAIL | 0 | — | | |
-| 6 | Regresión | Pruebas en FAIL en la suite completa | 0 | — | | |
+| 6 | Regresión | Pruebas en FAIL en la suite completa | 0 | — | 0 de 31 tras T-01 (2026-11-26) | |
 | 7 | Seguridad | Hallazgos de la revisión de NFR-003 a NFR-006 | 0 | — | | |
-| 8 | Control de cambios | CR no cerrados o sin reflejo en SRS y SDD | 0 | 2: CR-001 y CR-002 `aprobado`, sin implementar | — | |
+| 8 | Control de cambios | CR no cerrados o sin reflejo en SRS y SDD | 0 | 2: CR-001 y CR-002 `aprobado`, sin implementar | 2 tras T-01: CR-001 y CR-002 sin implementar; CR-003 `verificado` (2026-11-26) | |
 | 9 | Continuidad | Commits que no citan IDs | 0 | — (sin commits) | | |
 
 ## 6. Consumo

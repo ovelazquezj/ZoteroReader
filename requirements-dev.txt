@@ -1,0 +1,3 @@
+# Dependencias para desarrollar y verificar (SDD-01 DD-014).
+-r requirements.txt
+pytest>=8

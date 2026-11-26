@@ -22,10 +22,9 @@ Zotero, lo resume, lo traduce completo al español y lo lee en voz alta, cuidand
 figuras y cifras. Parte de módulos copiados de `PHDjournal` (que no se modifica).
 El cliente y dueño del producto es Omar Francisco Velazquez Juarez; tú eres el desarrollador.
 
-**Fase actual:** 5 (construir), sin empezar: espera que el cliente indique la tarea. VISION-00 (v1.1),
-SRS-01 (v1.1) y SDD-01 (v1.1, con el plan de tareas) están `aprobado`; ADR-0001 a 0005 `aceptado`; CR-001 y CR-002 `aprobado`.
-Piloto en `piloto/RESULTADOS.md`. No hay código del producto. VISION-00 está `aprobado`.
-CR-001 está `aprobado` (sin implementar). No hay SDD ni código.
+**Fase actual:** 5 (construir). El avance por tarea está en `docs/BITACORA.md` §1 y §2. VISION-00 (v1.1),
+SRS-01 (v1.1) y SDD-01 (v1.2, con el plan de tareas) están `aprobado`; ADR-0001 a 0005 `aceptado`; CR-001 y
+CR-002 `aprobado` (sin implementar); CR-003 `verificado`. Piloto en `piloto/RESULTADOS.md`.
 
 ## 2. Qué leer primero
 En este orden y bajo demanda, sin copiar su contenido al chat:

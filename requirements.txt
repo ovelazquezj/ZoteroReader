@@ -1,0 +1,10 @@
+# ZoteroReader: dependencias del producto (SDD-01 §1).
+# httpx2 y no httpx: es el que trae anthropic; no se mezclan (igual que en PHDjournal).
+PySide6>=6.6
+anthropic>=2.14
+httpx2
+pymupdf>=1.24
+edge-tts>=6.1
+pyttsx3>=2.90
+pywin32>=306
+rapidocr-onnxruntime>=1.2.3
