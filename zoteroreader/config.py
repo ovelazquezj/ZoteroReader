@@ -1,7 +1,37 @@
-"""CONFIG: los valores de fábrica de ZoteroReader (SDD-01 §4).
+"""Configuración de ZoteroReader.
 
-Las preferencias en JSON y los secretos cifrados con DPAPI llegan en T-02 (DD-001).
+Dos cosas distintas viven aquí:
+
+- `CONFIG`: los valores de fábrica del diseño (SDD-01 §4). No los cambia el investigador.
+- `Preferencias`: lo que el investigador elige en Configuración. Se guarda en `data/config.json`.
+
+Los secretos (la clave de la API de Claude y la clave de escritura de Zotero) no se guardan en claro:
+se cifran con DPAPI de Windows, que los ata a la cuenta de usuario. Copiado a otro equipo o a otra
+cuenta, el archivo no se puede descifrar.
 """
+# Procedencia: PHDjournal v1.1.0, config.py; adaptado (DD-001)
+
+from __future__ import annotations
+
+import base64
+import json
+from dataclasses import asdict, dataclass, field, fields
+from pathlib import Path
+from typing import Callable
+
+try:  # pywin32, presente en Windows
+    import win32crypt  # type: ignore
+except ImportError:  # pragma: no cover - fuera de Windows
+    win32crypt = None  # type: ignore
+
+RAIZ = Path(__file__).resolve().parent.parent
+DIR_DATOS = RAIZ / "data"                      # no se versiona (SDD-01 §4)
+RUTA_CONFIG = DIR_DATOS / "config.json"
+RUTA_BD = DIR_DATOS / "zoteroreader.db"        # ADR-0002
+DIR_AUDIO = DIR_DATOS / "audio"                # FR-05-007
+DIR_EXPORTADO = DIR_DATOS / "exportado"        # FR-03-007 (CR-002)
+
+MASCARA_CLAVE = "••••••••"                     # FR-07-001/CA3
 
 # SDD-01 §4. Cambiar un valor de esta tabla es cambiar el diseño: entra por CR.
 CONFIG = {
@@ -34,3 +64,126 @@ CONFIG = {
     # Voz
     "voz_fabrica": "es-MX-JorgeNeural", "motor_fabrica": "edge",
 }
+
+
+# NFR-003. La entropía de DPAPI no es un secreto: es un separador de dominio, para que otro
+# programa de la misma cuenta no descifre este dato por accidente.
+def _entropia(dominio: str) -> bytes:
+    return f"ZoteroReader/{dominio}/v1".encode("utf-8")
+
+
+# NFR-003
+def _cifrar(valor: str, dominio: str) -> str:
+    """Cifra con DPAPI y devuelve base64. Cadena vacía si no hay valor."""
+    valor = (valor or "").strip()
+    if not valor:
+        return ""
+    if win32crypt is None:
+        raise RuntimeError("pywin32 no está instalado; no se puede cifrar el secreto con DPAPI")
+    blob = win32crypt.CryptProtectData(valor.encode("utf-8"), "ZoteroReader", _entropia(dominio), None, None, 0)
+    return base64.b64encode(blob).decode("ascii")
+
+
+# NFR-003
+def _descifrar(blob_b64: str, dominio: str) -> str:
+    """Descifra. Cadena vacía si no hay dato, si está dañado o si es de otra cuenta."""
+    if not blob_b64 or win32crypt is None:
+        return ""
+    try:
+        blob = base64.b64decode(blob_b64)
+        _descripcion, datos = win32crypt.CryptUnprotectData(blob, _entropia(dominio), None, None, 0)
+        return datos.decode("utf-8")
+    except Exception:
+        return ""
+
+
+# FR-07-001, FR-07-002, FR-07-003, NFR-003
+@dataclass
+class Preferencias:
+    """Lo que el investigador elige en Configuración."""
+
+    # Modelo (FR-07-002): de fábrica, el del diseño
+    modelo: str = CONFIG["modelo_fabrica"]
+    clave_claude_cifrada: str = ""
+    # Voz (FR-07-003)
+    motor_voz: str = CONFIG["motor_fabrica"]   # "edge" (neuronal, en línea) o "sapi" (local)
+    voz: str = CONFIG["voz_fabrica"]
+    velocidad_voz: str = "+0%"
+    volumen_voz: int = 80
+    # Zotero
+    zotero_exe: str = CONFIG["zotero_exe"]
+    clave_zotero_cifrada: str = ""             # clave de escritura de la API local (FR-02-003)
+
+    # Dónde se guarda; no forma parte de lo guardado.
+    ruta: Path = field(default=RUTA_CONFIG, repr=False, compare=False)
+
+    # FR-07-002/CA1: sin archivo, o con un archivo dañado, valen los valores de fábrica.
+    @classmethod
+    def cargar(cls, ruta: Path | None = None) -> "Preferencias":
+        ruta = Path(ruta) if ruta else RUTA_CONFIG
+        prefs = cls(ruta=ruta)
+        try:
+            datos = json.loads(ruta.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return prefs
+        if not isinstance(datos, dict):
+            return prefs
+        for campo in fields(cls):
+            if campo.name == "ruta" or campo.name not in datos:
+                continue
+            valor = datos[campo.name]
+            # Un valor de otro tipo (archivo editado a mano) no sustituye al de fábrica.
+            if type(valor) is type(getattr(prefs, campo.name)):
+                setattr(prefs, campo.name, valor)
+        if not prefs.modelo.strip():
+            prefs.modelo = CONFIG["modelo_fabrica"]
+        return prefs
+
+    # NFR-003: al disco solo llegan los secretos ya cifrados.
+    def guardar(self) -> None:
+        datos = asdict(self)
+        del datos["ruta"]
+        self.ruta.parent.mkdir(parents=True, exist_ok=True)
+        tmp = self.ruta.with_suffix(".tmp")
+        tmp.write_text(json.dumps(datos, indent=2, ensure_ascii=False), encoding="utf-8")
+        tmp.replace(self.ruta)
+
+    # FR-07-001, NFR-003
+    def set_clave_claude(self, clave: str) -> None:
+        """Cifra la clave. Una cadena vacía la borra."""
+        self.clave_claude_cifrada = _cifrar(clave, "claude-api-key")
+
+    # FR-07-001
+    def get_clave_claude(self) -> str:
+        return _descifrar(self.clave_claude_cifrada, "claude-api-key")
+
+    # FR-07-001 (M-06 cuando es falso)
+    def tiene_clave(self) -> bool:
+        return bool(self.get_clave_claude())
+
+    # FR-07-001/CA3
+    def clave_para_mostrar(self) -> str:
+        """Lo que enseña el campo de Configuración: una máscara fija, nunca la clave."""
+        return MASCARA_CLAVE if self.tiene_clave() else ""
+
+    # FR-07-001/CA1 y CA2
+    def probar_y_guardar_clave(self, clave: str, probar: Callable[[str], bool]) -> bool:
+        """Prueba la clave con `probar` y la guarda solo si funciona.
+
+        `probar` hace la petición real al servicio (llega en T-06). Si la rechaza, la clave
+        anterior, si la había, queda como estaba.
+        """
+        clave = (clave or "").strip()
+        if not clave or not probar(clave):
+            return False
+        self.set_clave_claude(clave)
+        self.guardar()
+        return True
+
+    # FR-02-003, NFR-003
+    def set_clave_zotero(self, clave: str) -> None:
+        self.clave_zotero_cifrada = _cifrar(clave, "zotero-write-key")
+
+    # FR-02-003
+    def get_clave_zotero(self) -> str:
+        return _descifrar(self.clave_zotero_cifrada, "zotero-write-key")
