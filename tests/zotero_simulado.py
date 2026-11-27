@@ -17,6 +17,11 @@ class ZoteroSimulado:
         self.colecciones: dict[str, list[dict]] = {"users/0": []}    # prefijo → colecciones
         self.elementos: dict[str, list[dict]] = {"users/0": []}      # prefijo → todos los elementos
         self.peticiones: list[tuple[str, str]] = []
+        self.clave_escritura = "clave-de-escritura-simulada"
+        self.autoriza = True               # False: el investigador no aprueba la ventana de Zotero
+        self.rechaza_escritura = False     # True: Zotero responde 403 a toda escritura
+        self.autorizaciones = 0
+        self.notas_creadas: list[dict] = []
         self._n = 0
 
     # ---------------------------------------------------------------- construir la biblioteca
@@ -86,8 +91,10 @@ class ZoteroSimulado:
             raise httpx.ConnectError("conexión rechazada", request=peticion)
         if not self.api_activa:
             return httpx.Response(403, text="Local API is not enabled")
+        if peticion.method == "POST":
+            return self._escribir(peticion, partes.path)
         if peticion.method != "GET":
-            return httpx.Response(400, text="el simulador de T-04 no acepta escrituras")
+            return httpx.Response(400, text="el simulador no acepta este método")
         q = {k: v[0] for k, v in parse_qs(partes.query).items()}
         ruta = partes.path.removeprefix("/api/").strip("/").split("/")
         lista = self._buscar(ruta, q)
@@ -95,8 +102,32 @@ class ZoteroSimulado:
             return httpx.Response(404, text="Not found")
         inicio, limite = int(q.get("start", 0)), min(int(q.get("limit", 25)), 100)
         pagina = [{k: v for k, v in e.items() if not k.startswith("_")} for e in lista[inicio:inicio + limite]]
-        return httpx.Response(200, content=json.dumps(pagina), headers={"Total-Results": str(len(lista)),
+        return httpx.Response(200, content=json.dumps(pagina), headers={"Total-Results": str(len(lista)), "Zotero-Server-ID": "SIM",
                                                                         "Content-Type": "application/json"})
+
+    def _escribir(self, peticion: httpx.Request, ruta: str) -> httpx.Response:
+        if peticion.headers.get("Zotero-Server-ID") != "SIM":
+            return httpx.Response(400, text="falta Zotero-Server-ID")
+        if ruta == "/api/local/authorize":
+            self.autorizaciones += 1
+            if not self.autoriza:
+                return httpx.Response(403, text="denegado")
+            return httpx.Response(200, content=json.dumps({"key": self.clave_escritura, "remember": True}))
+        partes = ruta.removeprefix("/api/").strip("/").split("/")
+        prefijo = "/".join(partes[:2])
+        if partes[2:] != ["items"] or prefijo not in self.elementos:
+            return httpx.Response(404, text="Not found")
+        if self.rechaza_escritura or peticion.headers.get("Zotero-API-Key") != self.clave_escritura:
+            return httpx.Response(403, text="Forbidden")
+        cuerpo = json.loads(peticion.content)
+        creadas = {}
+        for i, nuevo in enumerate(cuerpo):
+            assert nuevo["itemType"] == "note", "ZoteroReader solo puede crear notas"
+            clave = self._clave()
+            self.elementos[prefijo].append({"key": clave, "data": {**nuevo, "key": clave, "collections": []}})
+            self.notas_creadas.append({"biblioteca": prefijo, "clave": clave, **nuevo})
+            creadas[str(i)] = {"key": clave}
+        return httpx.Response(200, content=json.dumps({"successful": creadas, "failed": {}}))
 
     def _buscar(self, ruta: list[str], q: dict) -> list[dict] | None:
         if ruta == ["users", "0", "groups"]:

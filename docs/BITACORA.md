@@ -66,6 +66,11 @@ trazabilidad:
 | 2026-11-26 | T-14 a T-17 (pantalla) construidas juntas: `ui/sesion.py` (reglas de pantalla, sin Qt), `ui/lectura.py` (máquina de estados de la voz, sin Qt), `ui/ventana.py`, `ui/dialogos.py`, `ui/hilos.py`. Un solo commit para las cuatro tareas porque comparten archivos. Prueba de humo contra el Zotero real, solo lectura: 2 bibliotecas, `Muestra` con 11 filas, ficha de un documento de 11 páginas, botones correctos, M-06 sin clave; arranque en 1.7 s | SDD-01 §6, DD-012 |
 | 2026-11-26 | Hallazgo de la prueba NFR-005: una etiqueta fija de la ventana no estaba forzada a texto plano. Corregida; la prueba recorre todas las etiquetas | NFR-005 |
 | 2026-11-26 | La lentitud al cargar la librería `anthropic` (40 a 55 s) anotada en T-06 no se repitió: la ventana arranca en 1.7 s | — |
+| 2026-11-26 | T-18 a T-25 construidas. El plan pedía cerrar T-18 antes de T-19; el cliente indicó seguir con todo sin consultas, así que T-18 queda cerrada en lo automático y **abierta en lo manual**: los CA `[manual]` y los que dependen del modelo real los verifica el cliente | SDD-01 §6, VISION-00 §4 |
+| 2026-11-26 | T-23: la escritura en Zotero se construyó y se probó solo con Zotero simulado. **No se hizo la prueba real** en la biblioteca de grupo (SUP-013): requiere que el cliente apruebe una ventana de Zotero y crea una nota que se sincroniza con el grupo. CR-001 queda `implementado`, no `verificado` | CR-001, SUP-013 |
+| 2026-11-26 | T-25: comprobación real de SUP-011 (0.0051 USD): la relectura en alta resolución con Haiku 5.5 funciona; en la página probada no cambió ningún valor porque la primera lectura ya era completa. Se relee la página completa, no un recorte: CR-005 | CR-005, `piloto/medicion_t25.py` |
+| 2026-11-26 | CR-005 `propuesto`: tres ajustes al SRS sin decidir (criterio de PDF escaneado, referencias en escaneos, relectura sin recorte). Gasto total en la API de esta fase: 0.1037 USD de un tope de 0.50 (T-10: 0.0986; T-25: 0.0051) | CR-005 |
+| 2026-11-26 | La BITACORA pasa de 150 líneas: queda por resumir y archivar | STD-00 |
 
 ## 2. Verificación
 Una fila por criterio verificado; la más reciente manda.
@@ -252,6 +257,42 @@ Una fila por criterio verificado; la más reciente manda.
 | 2026-11-26 | FR-07-004/CA4 | PASS | `test_fr_07_004_ca4_*` (sesión y pantalla) |
 | 2026-11-26 | FR-07-004/CA5 | PASS | `test_fr_07_004_ca5_*` |
 | 2026-11-26 | FR-07-004/CA6 | PASS | `test_fr_07_004_ca6_*`: 0 escrituras en Zotero |
+| 2026-11-26 | NFR-002 | PASS | `test_nfr_002_y_nfr_011_sesion_completa_*`: sesión completa (conectar, listar, elegir, resumir, traducir, escuchar) con 0 escrituras; `test_br_001_y_nfr_002_*`: la única escritura es la nota pedida |
+| 2026-11-26 | NFR-011 | PASS | Ídem: el contenido solo va al modelo y a la voz principal; de un documento confidencial, solo al modelo (`test_nfr_011_*`); OCR sin red (T-11) |
+| 2026-11-26 | NFR-012 | PENDIENTE-HUMANO | [manual]: el cliente en su equipo. Prueba de humo en Windows 11 con Zotero 10.0.8: la ventana arranca y lista la biblioteca real |
+| 2026-11-26 | FR-04-001/CA1 | PENDIENTE-HUMANO | Depende del modelo real. La instrucción lo ordena y en T-10 hubo 9 tablas con su descripción; falta que el cliente compare una tabla con su original |
+| 2026-11-26 | FR-04-001/CA3 | PENDIENTE-HUMANO | Depende del modelo real; la instrucción lo ordena |
+| 2026-11-26 | FR-04-002/CA1 | PENDIENTE-HUMANO | Depende del modelo real; en T-10 hubo 10 figuras con su descripción |
+| 2026-11-26 | FR-04-002/CA2 | PENDIENTE-HUMANO | Depende del modelo real; la instrucción lo ordena |
+| 2026-11-26 | FR-04-003/CA2 | PENDIENTE-HUMANO | Depende del modelo real; la instrucción lo ordena |
+| 2026-11-26 | FR-03-006/CA1 | PASS | `test_fr_03_006_ca1_*` (2 pruebas): con la sección 1 lista ya hay audio de ella |
+| 2026-11-26 | FR-03-006/CA2 | PASS (lógica) | `test_fr_03_006_ca1_y_ca2_*`: espera, lo indica y continúa sola. Oírlo lo verifica el cliente |
+| 2026-11-26 | FR-05-005/CA1 | PASS (lógica) | `test_fr_05_005_ca1_*` |
+| 2026-11-26 | FR-05-005/CA2 | PASS (lógica) | `test_fr_05_005_ca2_*` |
+| 2026-11-26 | FR-05-005/CA3 | PASS | `test_fr_05_005_ca3_*` |
+| 2026-11-26 | FR-07-003/CA2 | PENDIENTE-HUMANO | [manual]: oír la muestra de voz |
+| 2026-11-26 | FR-05-006/CA1 | PASS | `test_fr_05_006_ca1_la_pantalla_muestra_m12_*` |
+| 2026-11-26 | FR-05-006/CA2 | PASS | `test_fr_05_006_si_falla_la_voz_la_pantalla_muestra_m10_*` |
+| 2026-11-26 | FR-05-007/CA1 | PASS | `test_fr_05_007_ca1_y_ca2_*` |
+| 2026-11-26 | FR-05-007/CA2 | PASS | Ídem y `test_fr_05_007_ca2_*` (T-13) |
+| 2026-11-26 | FR-06-004/CA1 | PASS | `test_fr_06_004_ca1_*`: tokens y coste reales junto a lo estimado |
+| 2026-11-26 | FR-06-004/CA2 | PASS | `test_fr_06_004_ca2_*` |
+| 2026-11-26 | FR-06-005/CA1 | PASS | `test_fr_06_005_ca1_y_ca2_*`: `Traducción 2/6` |
+| 2026-11-26 | FR-06-005/CA2 | PASS | Ídem: sin marca |
+| 2026-11-26 | FR-02-003/CA1 | PASS (simulado) | `test_fr_02_003_ca1_*`. Sin prueba real en Zotero: ver §1 |
+| 2026-11-26 | FR-02-003/CA2 | PASS | `test_fr_02_003_ca2_y_ca5_*` |
+| 2026-11-26 | FR-02-003/CA3 | PASS (simulado) | `test_fr_02_003_ca3_*`: avisa y pide confirmación; nunca edita ni borra |
+| 2026-11-26 | FR-02-003/CA4 | PASS (simulado) | `test_fr_02_003_ca4_*` (2 pruebas): M-15 y el resumen sigue |
+| 2026-11-26 | FR-02-003/CA5 | PASS | `test_fr_02_003_ca2_y_ca5_*` |
+| 2026-11-26 | FR-03-007/CA1 | PASS | `test_fr_03_007_ca1_*` |
+| 2026-11-26 | FR-03-007/CA2 | PASS | `test_fr_03_007_ca2_*` |
+| 2026-11-26 | FR-03-007/CA3 | PASS | `test_fr_03_007_ca3_*` |
+| 2026-11-26 | FR-03-007/CA4 | PASS | `test_nfr_011_de_un_documento_confidencial_*`: el archivo queda en los datos de ZoteroReader |
+| 2026-11-26 | FR-03-007/CA5 | PASS | `test_fr_03_007_ca5_*`: 7 títulos peligrosos, ninguno sale de la carpeta |
+| 2026-11-26 | FR-03-007/CA6 | PASS | `test_fr_03_007_ca6_*` |
+| 2026-11-26 | FR-04-007/CA1 | PASS | `test_fr_04_007_ca1_*`: sustituye y vuelve a verificar. Página completa, no recorte (CR-005) |
+| 2026-11-26 | FR-04-007/CA2 | PASS | `test_fr_04_007_ca2_*`: al cancelar, 0 peticiones |
+| 2026-11-26 | T-18 · suite completa y script de trazabilidad | PASS | 335 de 335 pruebas. Script: 0 hallazgos críticos; código de salida 0 |
 
 ## 3. Revisión de seguridad
 | Fecha/hora | Tarea o CR | Requisito ASVS | Resultado | Evidencia |
@@ -279,6 +320,11 @@ Una fila por criterio verificado; la más reciente manda.
 | 2026-11-26 | T-14 a T-17 | NFR-005 (ASVS 1.2.1) | Sin hallazgos tras 1 corrección | Todas las etiquetas y diálogos en texto plano; el contenido en `QPlainTextEdit`. Ver §1 |
 | 2026-11-26 | T-14 a T-17 | NFR-003 | Sin hallazgos | El campo de la clave nunca se rellena con la clave guardada; un error inesperado enseña solo su tipo, no su mensaje |
 | 2026-11-26 | T-14 a T-17 | NFR-002, NFR-006 | Sin hallazgos | La pantalla solo usa `zotero_local` (GET) y `modelo.pedir`; la prueba permanente de NFR-006 cubre `ui/` |
+| 2026-11-26 | T-18 | NFR-003 (secretos) | Sin hallazgos | Claves de Claude y de Zotero solo cifradas con DPAPI; nunca en registros, `repr`, pantalla ni mensajes de error. Búsqueda en el repositorio: ninguna clave real |
+| 2026-11-26 | T-18 | NFR-004 (rutas) | Sin hallazgos | PDF: solo dentro de la carpeta de Zotero o adjunto enlazado. Copia legible: nombre limpiado y comprobado dentro de `data/exportado/` |
+| 2026-11-26 | T-18 | NFR-005 (salida) | Sin hallazgos | Texto plano en toda la pantalla. La nota de Zotero es HTML: todo el texto del resumen va escapado (`test_fr_02_003_ca1_*`) |
+| 2026-11-26 | T-18 | NFR-006 (ejecución) | Sin hallazgos | La prueba permanente cubre los 17 módulos. El modelo nunca recibe herramientas |
+| 2026-11-26 | T-23 | NFR-002, BR-001 | Sin hallazgos en lo simulado | Una sola puerta de escritura (`_post`), usada por `autorizar` y `crear_nota_hija`; una prueba falla si aparece otra. Riesgo abierto: sin prueba real en la biblioteca de grupo |
 
 ## 4. Interacción con el agente
 | Fecha/hora | Instrucción / corrección | Resultado |
@@ -294,20 +340,21 @@ en la fase 4.
 
 | # | Qué se mide | Cómo se mide (fuente exacta) | Umbral | Fases 0–4 | Fases 5–6 | Tras el CR |
 |---|---|---|---|---|---|---|
-| 1 | Decisiones sin tomar | PA con estado `abierta` en SRS-01 §7 | 0 | 0 de 24 (2026-11-25) | | |
-| 2 | Requisitos verificables | FR con menos de 2 criterios de aceptación | 0 | 0 de 38 FR (SRS-01 v1.1, 2026-11-25) | | |
-| 3 | Diseño trazable | FR con diseño en SDD-01 | Y/Y | 38/38 en SDD-01 v1.0 (2026-11-25) | | |
-| 4 | Código trazable | FR Must sin referencia en el código | 0 | — | | |
-| 5 | Verificación | FR Must sin verificación o en FAIL | 0 | — | | |
-| 6 | Regresión | Pruebas en FAIL en la suite completa | 0 | — | 0 de 304 tras T-17 (2026-11-26) | |
-| 7 | Seguridad | Hallazgos de la revisión de NFR-003 a NFR-006 | 0 | — | | |
-| 8 | Control de cambios | CR no cerrados o sin reflejo en SRS y SDD | 0 | 2: CR-001 y CR-002 `aprobado`, sin implementar | 2 tras T-01: CR-001 y CR-002 sin implementar; CR-003 `verificado` (2026-11-26) | |
-| 9 | Continuidad | Commits que no citan IDs | 0 | — (sin commits) | | |
+| 1 | Decisiones sin tomar | PA con estado `abierta` en SRS-01 §7 | 0 | 0 de 24 (2026-11-25) | 0 de 24; 3 preguntas nuevas en CR-005, sin decidir (2026-11-26) | |
+| 2 | Requisitos verificables | FR con menos de 2 criterios de aceptación | 0 | 0 de 38 FR (SRS-01 v1.1, 2026-11-25) | 0 de 38 FR | |
+| 3 | Diseño trazable | FR con diseño en SDD-01 | Y/Y | 38/38 en SDD-01 v1.0 (2026-11-25) | 38/38 | |
+| 4 | Código trazable | FR Must sin referencia en el código | 0 | — | 0 de 30 FR Must (38/38 FR referenciados) | |
+| 5 | Verificación | FR Must sin verificación o en FAIL | 0 | — | 0 en FAIL; 15 CA de FR Must en PENDIENTE-HUMANO (los verifica el cliente) | |
+| 6 | Regresión | Pruebas en FAIL en la suite completa | 0 | — | 0 de 335 tras T-25 (2026-11-26) | |
+| 7 | Seguridad | Hallazgos de la revisión de NFR-003 a NFR-006 | 0 | — | 0 abiertos; 1 corregido en T-14 (etiqueta sin texto plano) | |
+| 8 | Control de cambios | CR no cerrados o sin reflejo en SRS y SDD | 0 | 2: CR-001 y CR-002 `aprobado`, sin implementar | 3 sin cerrar: CR-001 `implementado` (falta la prueba real), CR-004 y CR-005 `propuesto`; CR-002 y CR-003 `verificado` | |
+| 9 | Continuidad | Commits que no citan IDs | 0 | — (sin commits) | 0 de los commits | |
 
 ## 6. Consumo
 | Fase | Mensajes / interacciones | Nota |
 |---|---|---|
 | 0 a 2 (borrador) | 6 mensajes del cliente y 15 preguntas respondidas con opciones | Una sola sesión de Claude Code, 2026-11-25 |
+| 5 y 6 (T-01 a T-25) | 9 mensajes del cliente, casi todos "procede" | 2026-11-26. Gasto en la API: 0.1037 USD (T-10 y T-25) |
 
 ---
 <sub>Formato: STD-00 v1.2 · © 2026 Omar Francisco Velazquez Juarez · CC BY 4.0</sub>

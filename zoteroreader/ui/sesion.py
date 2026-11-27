@@ -101,6 +101,8 @@ def mensaje_de_error(error: Exception) -> str:
         return textos.TEXTOS["M-05"]
     if isinstance(error, tts.ErrorDeVoz):
         return textos.TEXTOS["M-10"]
+    if isinstance(error, NotaNoGuardada):
+        return textos.TEXTOS["M-15"]
     return f"Ocurrió un error inesperado ({type(error).__name__})."
 
 
@@ -119,12 +121,13 @@ def texto_de_estado(estado: dict) -> str:
 class Sesion:
     def __init__(self, preferencias: Preferencias, almacen: Almacen, zotero: ZoteroLocal, *,
                  cliente_modelo: Any = None, motores_voz: dict | None = None, leer_ocr: Callable | None = None,
-                 dir_audio: Path | None = None):
+                 dir_audio: Path | None = None, dir_exportado: Path | None = None):
         self.prefs, self.almacen, self.zotero = preferencias, almacen, zotero
         self._cliente_modelo = cliente_modelo           # para pruebas; en uso real se crea con la clave
         self._motores_voz = motores_voz
         self._leer_ocr = leer_ocr                       # (DocumentoPdf, número) -> texto
         self._dir_audio = dir_audio
+        self._dir_exportado = dir_exportado
         self.ficha: Ficha | None = None
         self.incluir_subcolecciones = False             # FR-01-002/CA5: de fábrica, sin marcar
         self._candado = threading.Lock()
@@ -260,7 +263,10 @@ class Sesion:
         try:
             with DocumentoPdf(f.ruta) as doc:
                 self._traductor = self._nuevo_traductor(doc, modelo, al_avanzar)
-                return self._traductor.traducir(list(preparacion.paginas))
+                resultado = self._traductor.traducir(list(preparacion.paginas))
+            if resultado.completa:
+                self.exportar()                         # FR-03-007/CA1: al quedar completa
+            return resultado
         finally:
             self.en_curso = ""
             self._traductor = None
@@ -316,3 +322,106 @@ class Sesion:
         """El audio de una sección; `None` si todavía no tiene texto (FR-03-006/CA2)."""
         texto = dict(self.secciones_para_voz()).get(orden)
         return self._decir(texto) if texto else None
+
+    # ------------------------------------------------------------------ consumo y estado (T-22)
+    # FR-06-004
+    def texto_de_consumo(self) -> str:
+        """Tokens y coste reales del documento activo, junto a lo estimado. Vacío si no se ha gastado nada."""
+        c = self.almacen.consumo(self._activa().huella)
+        if not (c["tokens_entrada"] or c["tokens_salida"]):
+            return ""
+        return (f"Consumo real: {c['tokens_entrada']} tokens de entrada · {c['tokens_salida']} de salida · "
+                f"${c['usd']:.2f} USD (estimado: ${c['estimado_usd']:.2f} USD)")
+
+    # FR-06-005
+    def estado_de(self, biblioteca: Biblioteca, documento: Documento) -> str:
+        return texto_de_estado(self.almacen.estado_por_item(biblioteca.prefijo, documento.clave))
+
+    # ------------------------------------------------------------------ copia legible (T-24)
+    # FR-03-007
+    def exportar(self) -> Path | None:
+        from zoteroreader import exportar as exp
+        f = self._activa()
+        return exp.exportar(self.almacen, f.huella, f.documento.titulo, self._dir_exportado)
+
+    # ------------------------------------------------------------------ nota en Zotero (T-23)
+    # FR-02-003/CA3
+    def ya_tiene_nota(self) -> bool:
+        return bool(self.almacen.notas(self._activa().huella))
+
+    # FR-02-003, BR-001, NFR-002
+    def guardar_nota(self) -> str:
+        """Crea en Zotero una nota hija con el resumen y la marca F-03. Devuelve la clave de la nota.
+
+        La pantalla ya pidió la confirmación (y la segunda, si ya existía una nota). Si Zotero
+        rechaza la escritura lanza `NotaNoGuardada` (M-15); el resumen sigue guardado aquí.
+        """
+        from zoteroreader.zotero_local import ErrorZotero, EscrituraRechazada
+        f = self._activa()
+        if not f.puede_guardar_nota:
+            raise SinDocumento("No hay un resumen o un documento al que colgar la nota")
+        html = nota_html(f.resumen["texto"], f.marca_del_resumen)
+        try:
+            clave = self.prefs.get_clave_zotero()
+            for intento in (1, 2):
+                if not clave:
+                    clave = self.zotero.autorizar()
+                    self.prefs.set_clave_zotero(clave)
+                    self.prefs.guardar()
+                try:
+                    nota = self.zotero.crear_nota_hija(f.biblioteca, f.documento.clave, html, clave)
+                    break
+                except EscrituraRechazada:
+                    if intento == 2:
+                        raise
+                    clave = ""                          # la clave guardada ya no vale: se pide otra, una vez
+        except ErrorZotero as e:
+            raise NotaNoGuardada(textos.TEXTOS["M-15"]) from e
+        self.almacen.registrar_nota(f.huella, nota)
+        return nota
+
+    # ------------------------------------------------------------------ releer en alta resolución (T-25)
+    # FR-04-007
+    def preparar_relectura(self, pagina: int) -> Preparacion:
+        f = self._activa()
+        if self.en_curso:
+            raise OperacionEnCurso(self.en_curso)
+        if not 1 <= pagina <= f.paginas:
+            raise SinDocumento(f"El documento no tiene la página {pagina}")
+        elegido = self._modelo()
+        estimacion = mod.estimar_traduccion(elegido.modelo, 1)
+        return Preparacion("releer", estimacion, textos.TEXTOS["M-14"] if f.confidencial else "", (pagina,), elegido.modelo)
+
+    # FR-04-007/CA1
+    def releer(self, preparacion: Preparacion) -> bool:
+        """Vuelve a leer una página con su imagen en alta resolución. Si sale bien, sustituye su
+        traducción y se vuelven a verificar las cifras de su sección. Devuelve si se sustituyó."""
+        f = self._activa()
+        modelo = self._modelo(preparacion.modelo)
+        self._empezar("releer")
+        try:
+            with DocumentoPdf(f.ruta) as doc:
+                return self._nuevo_traductor(doc, modelo).releer_pagina(preparacion.paginas[0])
+        finally:
+            self.en_curso = ""
+            self.refrescar()
+
+
+class NotaNoGuardada(Exception):
+    """Zotero no aceptó la nota (M-15)."""
+
+
+# FR-02-003/CA1: la nota lleva el resumen y la marca F-03. Todo el texto va escapado.
+def nota_html(resumen: str, marca: str) -> str:
+    import html
+    bloques = ["<h2>Resumen de ZoteroReader</h2>"]
+    for parrafo in resumen.split("\n"):
+        parrafo = parrafo.strip()
+        if not parrafo:
+            continue
+        if parrafo.startswith("#"):
+            bloques.append(f"<h3>{html.escape(parrafo.lstrip('# ').strip())}</h3>")
+        else:
+            bloques.append(f"<p>{html.escape(parrafo)}</p>")
+    bloques.append(f"<hr><p><i>{html.escape(marca)}</i></p>")
+    return "".join(bloques)

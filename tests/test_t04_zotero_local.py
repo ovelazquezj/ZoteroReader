@@ -235,10 +235,12 @@ def test_nfr_002_una_sesion_de_lectura_hace_0_escrituras(sim, zotero):
     assert all(m == "GET" and url.startswith("http://127.0.0.1:23119/api/") for m, url in zotero.registro)
 
 
-def test_nfr_002_el_modulo_no_sabe_escribir():
+def test_nfr_002_el_modulo_solo_escribe_por_una_puerta():
     fuente = Path(zl.__file__).read_text(encoding="utf-8")
-    for verbo in (".post(", ".put(", ".patch(", ".delete(", '"POST"', '"PUT"', '"PATCH"', '"DELETE"', ".request("):
+    for verbo in (".put(", ".patch(", ".delete(", '"PUT"', '"PATCH"', '"DELETE"', ".request("):
         assert verbo not in fuente, verbo
+    assert fuente.count(".post(") == 1, "una sola llamada de escritura, dentro de `_post`"
+    assert fuente.count("self._post(") == 2, "solo `autorizar` y `crear_nota_hija` escriben"
 
 
 def test_una_clave_de_coleccion_rara_no_llega_a_zotero(sim, zotero):

@@ -57,6 +57,11 @@ INSTRUCCION_ESCANEADA = INSTRUCCION + f"""
 
 Esta página es una imagen escaneada. Léela con cuidado. Si toda la página es ilegible, responde únicamente "{MARCA_ILEGIBLE}"."""
 
+# FR-04-007
+INSTRUCCION_RELECTURA = """
+
+Se adjunta además la imagen de esta misma página en alta resolución. Úsala para leer con especial cuidado las tablas y las figuras: comprueba cada valor de cada tabla contra la imagen y describe cada figura a partir de lo que se ve en ella."""
+
 ILEGIBLE = "ilegible"               # motivo guardado en una página escaneada que no se pudo leer
 
 
@@ -352,6 +357,30 @@ class Traductor:
             modelo=r.modelo, tokens_entrada=r.tokens_entrada, tokens_salida=r.tokens_salida, usd=r.usd,
             continuaciones=r.continuaciones, error=motivo)
         return r
+
+    # FR-04-007 (T-25)
+    def releer_pagina(self, numero: int) -> bool:
+        """Vuelve a traducir una página añadiendo su imagen en alta resolución, para leer mejor sus
+        tablas y figuras. Solo si la respuesta es válida sustituye a la traducción anterior; después
+        se vuelven a verificar las cifras de las secciones. Devuelve si se sustituyó."""
+        info = self.doc.paginas[numero - 1]
+        partes: list[mod.Parte] = [ParteImagen(self.doc.pagina_como_imagen(numero, CONFIG["ocr_ppp"]))]
+        if info.tipo != ESCANEADA:
+            partes.insert(0, ParteDocumento(self.doc.pagina_como_pdf(numero)))
+        contexto = self._contexto(numero)
+        if contexto:
+            partes.append(ParteTexto(contexto))
+        palabras = len(self._texto_del_cuerpo(numero).split()) if info.tipo != ESCANEADA else 0
+        r = self.modelo.pedir(INSTRUCCION + INSTRUCCION_RELECTURA, partes,
+                              palabras_original=palabras if palabras >= MIN_PALABRAS_PARA_NEGATIVA else None)
+        if not r.ok:
+            return False                                # la descripción anterior se conserva
+        self.almacen.guardar_pagina(self.huella, numero, tipo=info.tipo, estado=alm.HECHA, texto_es=r.texto, modelo=r.modelo,
+                                    tokens_entrada=r.tokens_entrada, tokens_salida=r.tokens_salida, usd=r.usd,
+                                    continuaciones=r.continuaciones)
+        with self._candado:
+            self._actualizar_secciones()
+        return True
 
     # ------------------------------------------------------------------ secciones
     def _original_de(self, indice: int) -> list[cifras.Counter]:

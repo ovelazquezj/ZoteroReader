@@ -151,14 +151,20 @@ class Ventana(QMainWindow):
         self.boton_anterior = QPushButton("Sección anterior")
         self.boton_siguiente = QPushButton("Siguiente sección")
         self.estado_voz = _etiqueta()
+        self.consumo = _etiqueta()
+        self.boton_nota = QPushButton("Guardar como nota en Zotero")
+        self.boton_nota.clicked.connect(self.guardar_nota)
+        self.boton_releer = QPushButton("Releer en alta resolución")
+        self.boton_releer.clicked.connect(self.releer)
         self.contenido = QPlainTextEdit()                       # NFR-005: texto plano, sin HTML
         self.contenido.setReadOnly(True)
         self.fila_operaciones = self._fila(self.boton_resumir, self.boton_traducir, self.boton_cancelar, self.progreso)
-        self.fila_seccion = self._fila(_etiqueta("Sección:"), self.combo_seccion, self.boton_seccion)
+        self.fila_seccion = self._fila(_etiqueta("Sección:"), self.combo_seccion, self.boton_seccion, self.boton_releer,
+                                       self.boton_nota)
         self.fila_voz = self._fila(self.boton_escuchar_resumen, self.boton_escuchar, self.boton_pausa, self.boton_detener,
                                    self.boton_anterior, self.boton_siguiente)
         zona3 = self._columna(self.ficha, self._fila(self.combo_pdf, self.casilla_confidencial), self.mensaje,
-                              self.fila_operaciones, self.fila_seccion, self.fila_voz, self.estado_voz, self.contenido)
+                              self.fila_operaciones, self.fila_seccion, self.fila_voz, self.estado_voz, self.consumo, self.contenido)
 
         division = QSplitter()
         for zona, ancho in ((zona1, 260), (zona2, 420), (zona3, 600)):
@@ -306,6 +312,7 @@ class Ventana(QMainWindow):
         f = self.sesion.ficha
         barra = self.contenido.verticalScrollBar().value()
         self.contenido.setPlainText(texto_de_contenido(self.sesion, f) if f and f.procesable else "")
+        self.consumo.setText(self.sesion.texto_de_consumo() if f and f.procesable else "")      # FR-06-004
         self.contenido.verticalScrollBar().setValue(barra)
         elegido = self.combo_seccion.currentData()
         self.combo_seccion.blockSignals(True)
@@ -336,6 +343,8 @@ class Ventana(QMainWindow):
         acciones = self.sesion.acciones_de(seccion) if seccion else []
         self.boton_seccion.setText(acciones[0] if acciones else "Reintentar esta sección")
         self.boton_seccion.setEnabled(bool(acciones) and libre)
+        self.boton_releer.setEnabled(bool(seccion and seccion.texto) and libre)                 # FR-04-007
+        self.boton_nota.setEnabled(bool(f and f.procesable and f.puede_guardar_nota) and libre) # FR-02-003/CA2 y CA5
         estado = self.lector.estado
         sonando = estado in (lectura.LEYENDO, lectura.PAUSADA, lectura.ESPERANDO, lectura.SINTETIZANDO)
         self.boton_escuchar_resumen.setEnabled(bool(f and f.procesable and f.puede_escuchar_resumen) and not sonando)
@@ -383,6 +392,7 @@ class Ventana(QMainWindow):
     def _tras_resumir(self, resumen) -> None:
         self._operando = ""
         self.progreso.setText("")
+        self._listar_sin_perder_seleccion()
         if not resumen.ok:
             self.mensaje.setText(textos.TEXTOS["M-07" if resumen.estado == mod.RECHAZADA else "M-08"])
         self._mostrar_ficha()
@@ -401,8 +411,15 @@ class Ventana(QMainWindow):
         self.mensaje.setText(mensaje_de_error(error))
         self._mostrar_ficha()
 
+    # FR-06-005: la fila del documento activo refleja lo recién guardado.
     def _listar_sin_perder_seleccion(self) -> None:
-        pass            # el estado de la lista se actualiza al volver a elegir la colección (FR-06-005, T-22)
+        f = self.sesion.ficha
+        for i in range(self.lista.topLevelItemCount()):
+            item = self.lista.topLevelItem(i)
+            dato = item.data(0, ROL)
+            if f and dato and dato[1].clave == f.documento.clave:
+                estado = self.sesion.estado_de(*dato)
+                item.setText(4, " · ".join(x for x in (MARCA_CONFIDENCIAL if f.confidencial else "", estado) if x))
 
     # FR-03-002/CA2, FR-06-003/CA1 y CA2
     def reintentar_seccion(self) -> None:
@@ -416,6 +433,56 @@ class Ventana(QMainWindow):
             if not aceptado:
                 return
         self.operar(TRADUCIR, seccion=seccion.orden, modelo=modelo)
+
+    # FR-02-003
+    def guardar_nota(self) -> None:
+        if not self._preguntar(self, "Guardar como nota en Zotero",
+                               "Se creará en Zotero una nota nueva con el resumen, bajo este documento. "
+                               "No se modifica nada más de tu biblioteca. ¿Guardar?", "Guardar"):
+            return
+        if self.sesion.ya_tiene_nota() and not self._preguntar(          # FR-02-003/CA3
+                self, "Guardar como nota en Zotero",
+                "Ya existe una nota de ZoteroReader para este documento. ¿Crear otra? La anterior no se toca.", "Crear otra"):
+            return
+        self.mensaje.setText("Guardando la nota… Si Zotero pide permiso, apruébalo en su ventana.")
+        self._operando = "nota"
+        self._actualizar_botones()
+        self.hilos.lanzar(self.sesion.guardar_nota, al_terminar=lambda _clave: self._tras_nota("Nota guardada en Zotero."),
+                          al_fallar=lambda e: self._tras_nota(mensaje_de_error(e)))
+
+    def _tras_nota(self, texto: str) -> None:
+        self._operando = ""
+        self.mensaje.setText(texto)
+        self._actualizar_botones()
+
+    # FR-04-007
+    def releer(self, pagina: int | None = None) -> None:
+        seccion = self._seccion_elegida()
+        if seccion is None:
+            return
+        if not pagina:
+            pagina = seccion.paginas[0]
+            if len(seccion.paginas) > 1:
+                pagina, aceptado = QInputDialog.getInt(self, "Releer en alta resolución", "Página del documento:",
+                                                     seccion.paginas[0], seccion.paginas[0], seccion.paginas[-1])
+                if not aceptado:
+                    return
+        try:
+            preparacion = self.sesion.preparar_relectura(pagina)
+        except Exception as error:
+            self.mensaje.setText(mensaje_de_error(error))
+            return
+        if not self._confirmar(self, preparacion):              # FR-04-007/CA2: 0 peticiones, se conserva lo anterior
+            return
+        self.progreso.setText(f"Releyendo la página {pagina}…")
+        self._operando = "releer"
+        self._actualizar_botones()
+        self.hilos.lanzar(self.sesion.releer, preparacion, al_terminar=self._tras_releer, al_fallar=self._tras_fallo)
+
+    def _tras_releer(self, sustituida: bool) -> None:
+        self._operando = ""
+        self.progreso.setText("Página releída." if sustituida else "No se pudo releer: se conserva la versión anterior.")
+        self._mostrar_ficha()
 
     # ------------------------------------------------------------------ voz
     def _ordenes_legibles(self) -> list[int]:

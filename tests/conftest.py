@@ -63,7 +63,7 @@ class Mundo:
 
     def nueva_sesion(self) -> Sesion:
         return Sesion(self.prefs, self.almacen, self.zotero, cliente_modelo=self.modelo, motores_voz=self.voz.motores(),
-                      dir_audio=self.tmp / "data" / "audio")
+                      dir_audio=self.tmp / "data" / "audio", dir_exportado=self.tmp / "data" / "exportado")
 
     def reiniciar(self) -> Sesion:
         """Cierra y vuelve a abrir la aplicación: almacén y sesión nuevos sobre los mismos archivos."""

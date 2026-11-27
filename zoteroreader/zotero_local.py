@@ -1,8 +1,10 @@
-"""Cliente de la API local de Zotero (ADR-0003, DD-003). En esta tarea, solo lectura.
+"""Cliente de la API local de Zotero (ADR-0003, DD-003).
 
-Es el único módulo que habla con Zotero, y siempre a `127.0.0.1`. Todas las peticiones pasan por
-`ZoteroLocal._get`, que solo sabe hacer GET y las anota en `registro` (NFR-002). El módulo no tiene
-ninguna función que edite o borre; la única escritura prevista, la nota del resumen, llega en T-23.
+Es el único módulo que habla con Zotero, y siempre a `127.0.0.1`. Toda lectura pasa por
+`ZoteroLocal._get` y toda escritura por `ZoteroLocal._post`; las dos anotan la petición en
+`registro` (NFR-002). Solo dos funciones escriben: `autorizar`, que pide a Zotero una clave que el
+investigador aprueba en una ventana de Zotero, y `crear_nota_hija`, que crea una nota nueva bajo un
+documento (FR-02-003, BR-001). El módulo no tiene ninguna función que edite o borre.
 
 Forma de las respuestas, comprobada contra Zotero 10.0.8 el 2026-11-26:
 - `/users/0/collections`, `/groups/<id>/collections`: lista paginada (`limit` ≤ 100, `start`), con
@@ -48,6 +50,10 @@ class ZoteroNoResponde(ErrorZotero):
 
 class ApiLocalDesactivada(ErrorZotero):
     """Zotero responde, pero su API local está desactivada (M-02)."""
+
+
+class EscrituraRechazada(ErrorZotero):
+    """Zotero no aceptó la escritura: clave ausente, caducada o sin permiso (M-15)."""
 
 
 @dataclass(frozen=True)
@@ -122,6 +128,7 @@ class ZoteroLocal:
         self._cliente = httpx.Client(transport=transporte, timeout=httpx.Timeout(ESPERA_RESPUESTA_S, connect=3.0),
                                      headers={"Zotero-API-Version": "3"}, trust_env=False, follow_redirects=False)
         self.registro: list[tuple[str, str]] = []   # (método, URL) de cada petición hecha (NFR-002)
+        self._id_servidor = ""                      # Zotero lo exige de vuelta en cada escritura
 
     def cerrar(self) -> None:
         self._cliente.close()
@@ -138,7 +145,55 @@ class ZoteroLocal:
             raise ApiLocalDesactivada("La API local de Zotero está desactivada")
         if r.status_code != 200:
             raise ErrorZotero(f"Zotero respondió {r.status_code} a {ruta}")
+        self._id_servidor = r.headers.get("Zotero-Server-ID", self._id_servidor)
         return r
+
+    # NFR-002, BR-001: la única puerta de escritura. Solo la usan `autorizar` y `crear_nota_hija`.
+    def _post(self, ruta: str, cuerpo: object, *, clave: str = "", espera_s: float = ESPERA_RESPUESTA_S) -> httpx.Response:
+        url = f"{self.base}/{ruta.lstrip('/')}"
+        self.registro.append(("POST", url))
+        cabeceras = {"Zotero-Server-ID": self._id_servidor}
+        if clave:
+            cabeceras["Zotero-API-Key"] = clave
+        try:
+            r = self._cliente.post(url, json=cuerpo, headers=cabeceras, timeout=httpx.Timeout(espera_s, connect=3.0))
+        except httpx.HTTPError as e:
+            raise ZoteroNoResponde(f"Zotero no responde: {type(e).__name__}") from e
+        if r.status_code in (401, 403):
+            raise EscrituraRechazada(f"Zotero rechazó la escritura ({r.status_code})")
+        if r.status_code not in (200, 201):
+            raise ErrorZotero(f"Zotero respondió {r.status_code} a {ruta}")
+        return r
+
+    # ------------------------------------------------------------------ escritura (solo la nota del resumen)
+    # FR-02-003, SUP-013
+    def autorizar(self, espera_s: float = 300.0) -> str:
+        """Pide a Zotero una clave de escritura. Zotero muestra una ventana y espera a que el
+        investigador la apruebe; por eso la espera es larga. Devuelve la clave (no se registra)."""
+        self.comprobar()
+        try:
+            clave = self._post("local/authorize", {"appName": "ZoteroReader"}, espera_s=espera_s).json().get("key", "")
+        except ValueError:
+            clave = ""
+        if not clave:
+            raise EscrituraRechazada("Zotero no entregó una clave de escritura")
+        return str(clave)
+
+    # FR-02-003/CA1, BR-001
+    def crear_nota_hija(self, biblioteca: Biblioteca, clave_item: str, html: str, clave: str) -> str:
+        """Crea una nota nueva bajo un documento. No modifica ni borra nada. Devuelve la clave de la nota."""
+        if not self._id_servidor:
+            self.comprobar()
+        cuerpo = [{"itemType": "note", "parentItem": _clave_valida(clave_item), "note": html, "tags": [], "relations": {}}]
+        r = self._post(f"{biblioteca.prefijo}/items", cuerpo, clave=clave)
+        try:
+            creada = (r.json().get("successful") or {}).get("0") or {}
+        except ValueError:
+            creada = {}
+        clave_nota = creada.get("key") or (creada.get("data") or {}).get("key")
+        if not clave_nota:
+            raise EscrituraRechazada("Zotero no confirmó la nota creada")
+        return str(clave_nota)
 
     def _lista(self, ruta: str, **parametros) -> list[dict]:
         """Recorre todas las páginas de una lista."""
