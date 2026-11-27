@@ -21,6 +21,7 @@ class ZoteroSimulado:
         self.autoriza = True               # False: el investigador no aprueba la ventana de Zotero
         self.rechaza_escritura = False     # True: Zotero responde 403 a toda escritura
         self.autorizaciones = 0
+        self.espera_del_permiso = None     # un threading.Event: el permiso no llega hasta que se active
         self.notas_creadas: list[dict] = []
         self._n = 0
 
@@ -110,6 +111,8 @@ class ZoteroSimulado:
             return httpx.Response(400, text="falta Zotero-Server-ID")
         if ruta == "/api/local/authorize":
             self.autorizaciones += 1
+            if self.espera_del_permiso is not None:
+                self.espera_del_permiso.wait(20)
             if not self.autoriza:
                 return httpx.Response(403, text="denegado")
             return httpx.Response(200, content=json.dumps({"key": self.clave_escritura, "remember": True}))

@@ -408,3 +408,32 @@ def test_el_contenido_en_pantalla_incluye_el_aviso_de_ocr_y_la_marca(mundo):
     mundo.traducir()
     texto = texto_de_contenido(mundo.sesion, mundo.sesion.ficha)
     assert texto.count("Generado por IA (claude-haiku-5-5)") == 4 and "SECCIÓN 1: 1 Introducción" in texto
+
+
+def test_fr_02_003_mientras_zotero_espera_el_permiso_el_resto_de_la_pantalla_sigue_disponible(ventana, mundo, qt):
+    """Hallazgo del cliente (2026-11-26): al guardar la nota por primera vez, todo quedaba deshabilitado."""
+    import threading
+    import time
+    uno, otro = mundo.documento("Uno"), mundo.documento("Otro")
+    abrir(ventana, mundo, uno)
+    mundo.modelo.responde(Respuesta(RESUMEN), Respuesta(RESUMEN))
+    ventana.boton_resumir.click()
+    ventana.esperar()
+    mundo.zotero_simulado.espera_del_permiso = threading.Event()        # Zotero abre su ventana y espera
+    ventana.boton_nota.click()
+    for _ in range(20):
+        qt.processEvents()
+        time.sleep(0.02)
+    assert "Local API Authorization" in ventana.mensaje.text()
+    assert not ventana.boton_nota.isEnabled(), "no se pide la nota dos veces"
+    assert ventana.boton_resumir.isEnabled() and ventana.boton_traducir.isEnabled() and ventana.boton_escuchar_resumen.isEnabled()
+    mundo.sesion.elegir(mundo.biblioteca, otro)                         # se puede pasar a otro documento…
+    ventana._mostrar_ficha()
+    assert ventana.boton_resumir.isEnabled()
+    resumen = mundo.sesion.resumir(mundo.sesion.preparar("resumir"))    # …y resumirlo
+    assert resumen.ok
+    mundo.zotero_simulado.espera_del_permiso.set()                      # el investigador aprueba en Zotero
+    ventana.esperar()
+    assert ventana.mensaje.text() == "Nota guardada en Zotero." and len(mundo.zotero_simulado.notas_creadas) == 1
+    assert mundo.zotero_simulado.notas_creadas[0]["parentItem"] == uno.clave, "la nota va al documento desde el que se pidió"
+

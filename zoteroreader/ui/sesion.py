@@ -23,6 +23,7 @@ from zoteroreader.zotero_local import (AdjuntoPdf, ApiLocalDesactivada, Bibliote
                                        ZoteroNoResponde)
 
 RESUMIR, TRADUCIR = "resumir", "traducir"
+ESPERA_DEL_PERMISO_S = 120.0     # lo que se espera a que el investigador apruebe la ventana de Zotero
 AVISO_OCR = "El original de esta sección se leyó con OCR."          # FR-04-008/CA5
 
 
@@ -365,7 +366,7 @@ class Sesion:
             clave = self.prefs.get_clave_zotero()
             for intento in (1, 2):
                 if not clave:
-                    clave = self.zotero.autorizar()
+                    clave = self.zotero.autorizar(espera_s=ESPERA_DEL_PERMISO_S)
                     self.prefs.set_clave_zotero(clave)
                     self.prefs.guardar()
                 try:

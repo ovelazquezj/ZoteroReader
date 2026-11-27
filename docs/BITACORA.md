@@ -71,6 +71,7 @@ trazabilidad:
 | 2026-11-26 | T-25: comprobación real de SUP-011 (0.0051 USD): la relectura en alta resolución con Haiku 5.5 funciona; en la página probada no cambió ningún valor porque la primera lectura ya era completa. Se relee la página completa, no un recorte: CR-005 | CR-005, `piloto/medicion_t25.py` |
 | 2026-11-26 | CR-005 `propuesto`: tres ajustes al SRS sin decidir (criterio de PDF escaneado, referencias en escaneos, relectura sin recorte). Gasto total en la API de esta fase: 0.1037 USD de un tope de 0.50 (T-10: 0.0986; T-25: 0.0051) | CR-005 |
 | 2026-11-26 | La BITACORA pasa de 150 líneas: queda por resumir y archivar | STD-00 |
+| 2026-11-26 | Hallazgo del cliente en su prueba manual: tras resumir y escuchar el primer documento, "dejó de funcionar". Causa: al pulsar "Guardar como nota en Zotero", la ventana deshabilitaba todas las operaciones mientras Zotero esperaba el permiso en su ventana "Local API Authorization" (hasta 5 minutos). Corregido: la nota ya no bloquea nada más, la espera baja a 2 minutos y el aviso nombra la ventana de Zotero. La librería del modelo pasa a cargarse al usarla | FR-02-003, DD-012 |
 
 ## 2. Verificación
 Una fila por criterio verificado; la más reciente manda.
@@ -293,6 +294,7 @@ Una fila por criterio verificado; la más reciente manda.
 | 2026-11-26 | FR-04-007/CA1 | PASS | `test_fr_04_007_ca1_*`: sustituye y vuelve a verificar. Página completa, no recorte (CR-005) |
 | 2026-11-26 | FR-04-007/CA2 | PASS | `test_fr_04_007_ca2_*`: al cancelar, 0 peticiones |
 | 2026-11-26 | T-18 · suite completa y script de trazabilidad | PASS | 335 de 335 pruebas. Script: 0 hallazgos críticos; código de salida 0 |
+| 2026-11-26 | FR-02-003/CA1 | PASS (simulado) | Además: `test_fr_02_003_mientras_zotero_espera_el_permiso_*`: con el permiso pendiente se puede resumir otro documento, y la nota va al documento desde el que se pidió |
 
 ## 3. Revisión de seguridad
 | Fecha/hora | Tarea o CR | Requisito ASVS | Resultado | Evidencia |
@@ -345,7 +347,7 @@ en la fase 4.
 | 3 | Diseño trazable | FR con diseño en SDD-01 | Y/Y | 38/38 en SDD-01 v1.0 (2026-11-25) | 38/38 | |
 | 4 | Código trazable | FR Must sin referencia en el código | 0 | — | 0 de 30 FR Must (38/38 FR referenciados) | |
 | 5 | Verificación | FR Must sin verificación o en FAIL | 0 | — | 0 en FAIL; 15 CA de FR Must en PENDIENTE-HUMANO (los verifica el cliente) | |
-| 6 | Regresión | Pruebas en FAIL en la suite completa | 0 | — | 0 de 335 tras T-25 (2026-11-26) | |
+| 6 | Regresión | Pruebas en FAIL en la suite completa | 0 | — | 0 de 337 tras la corrección de la nota (2026-11-26) | |
 | 7 | Seguridad | Hallazgos de la revisión de NFR-003 a NFR-006 | 0 | — | 0 abiertos; 1 corregido en T-14 (etiqueta sin texto plano) | |
 | 8 | Control de cambios | CR no cerrados o sin reflejo en SRS y SDD | 0 | 2: CR-001 y CR-002 `aprobado`, sin implementar | 3 sin cerrar: CR-001 `implementado` (falta la prueba real), CR-004 y CR-005 `propuesto`; CR-002 y CR-003 `verificado` | |
 | 9 | Continuidad | Commits que no citan IDs | 0 | — (sin commits) | 0 de los commits | |

@@ -21,6 +21,8 @@ from zoteroreader.ui.hilos import Lanzador
 from zoteroreader.ui.sesion import RESUMIR, TRADUCIR, Ficha, Sesion, mensaje_de_error
 
 ROL = Qt.ItemDataRole.UserRole
+AVISO_PERMISO_DE_ZOTERO = ("Guardando la nota… Si es la primera vez, Zotero abre una ventana llamada "
+                           "\"Local API Authorization\": apruébala allí. Espero hasta 2 minutos; mientras, puedes seguir trabajando.")
 MUESTRA_DE_VOZ = "Esta es una muestra de la voz elegida para leer tus documentos."
 MARCA_PDF, MARCA_CONFIDENCIAL = "PDF", "Confidencial"
 
@@ -101,6 +103,7 @@ class Ventana(QMainWindow):
         self._confirmar, self._preguntar = confirmar, preguntar
         self.hilos = Lanzador(self)
         self._operando = ""                 # operación lanzada desde esta ventana y aún sin terminar
+        self._guardando_nota = False
         self.setWindowTitle("ZoteroReader")
         self.resize(1280, 780)
 
@@ -344,7 +347,8 @@ class Ventana(QMainWindow):
         self.boton_seccion.setText(acciones[0] if acciones else "Reintentar esta sección")
         self.boton_seccion.setEnabled(bool(acciones) and libre)
         self.boton_releer.setEnabled(bool(seccion and seccion.texto) and libre)                 # FR-04-007
-        self.boton_nota.setEnabled(bool(f and f.procesable and f.puede_guardar_nota) and libre) # FR-02-003/CA2 y CA5
+        self.boton_nota.setEnabled(bool(f and f.procesable and f.puede_guardar_nota) and libre  # FR-02-003/CA2 y CA5
+                                   and not self._guardando_nota)
         estado = self.lector.estado
         sonando = estado in (lectura.LEYENDO, lectura.PAUSADA, lectura.ESPERANDO, lectura.SINTETIZANDO)
         self.boton_escuchar_resumen.setEnabled(bool(f and f.procesable and f.puede_escuchar_resumen) and not sonando)
@@ -444,14 +448,16 @@ class Ventana(QMainWindow):
                 self, "Guardar como nota en Zotero",
                 "Ya existe una nota de ZoteroReader para este documento. ¿Crear otra? La anterior no se toca.", "Crear otra"):
             return
-        self.mensaje.setText("Guardando la nota… Si Zotero pide permiso, apruébalo en su ventana.")
-        self._operando = "nota"
+        # Guardar la nota no bloquea nada más: la primera vez Zotero espera el permiso del
+        # investigador en una ventana suya, y eso puede tardar (hallazgo del cliente, 2026-11-26).
+        self.mensaje.setText(AVISO_PERMISO_DE_ZOTERO)
+        self._guardando_nota = True
         self._actualizar_botones()
         self.hilos.lanzar(self.sesion.guardar_nota, al_terminar=lambda _clave: self._tras_nota("Nota guardada en Zotero."),
                           al_fallar=lambda e: self._tras_nota(mensaje_de_error(e)))
 
     def _tras_nota(self, texto: str) -> None:
-        self._operando = ""
+        self._guardando_nota = False
         self.mensaje.setText(texto)
         self._actualizar_botones()
 
