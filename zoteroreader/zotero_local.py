@@ -69,6 +69,7 @@ class AdjuntoPdf:
     clave: str
     nombre: str             # nombre del archivo
     ruta: Path | None       # dónde dice Zotero que está; `pdfdoc` la valida antes de abrirla (NFR-004)
+    enlazado: bool = False  # archivo enlazado: puede estar fuera de la carpeta de datos de Zotero
 
 
 @dataclass(frozen=True)
@@ -276,7 +277,7 @@ def _como_pdf(adjunto: dict) -> AdjuntoPdf | None:
     enlace = ((adjunto.get("links") or {}).get("enclosure") or {}).get("href", "")
     ruta = ruta_de_enlace(enlace)
     nombre = str(datos.get("filename") or (ruta.name if ruta else "") or datos.get("title") or "")
-    return AdjuntoPdf(adjunto["key"], nombre, ruta)
+    return AdjuntoPdf(adjunto["key"], nombre, ruta, enlazado=datos.get("linkMode") == "linked_file")
 
 
 def _autores(datos: dict) -> tuple[str, ...]:

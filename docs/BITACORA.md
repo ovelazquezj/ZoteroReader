@@ -53,6 +53,9 @@ trazabilidad:
 | 2026-11-26 | T-01 subida a GitHub (`84d50d4`). El cliente indicó proceder: T-02 (preferencias y secretos cifrados, copiados de PHDjournal). No se copió la lectura de la clave desde la variable de entorno `ANTHROPIC_API_KEY`: no está en el SRS | SDD-01 §6, DD-001 |
 | 2026-11-26 | T-02 subida a GitHub (`059c73b`). El cliente indicó proceder: T-03 (`almacen.py`). Decisión de diseño menor del agente: la marca de confidencial se hereda entre los PDF de un mismo documento de Zotero, para que cambiar el archivo no la quite | SDD-01 §6, DD-002 |
 | 2026-11-26 | T-03 subida a GitHub (`1c34096`). El cliente indicó proceder: T-04 (lectura de Zotero). Hallazgo: la API local de Zotero tardó a ratos más de 15 s y dejó peticiones sin responder; el cliente espera hasta 60 s por respuesta | SDD-01 §6, DD-003, DD-012 |
+| 2026-11-26 | T-04 subida a GitHub (`34aef0f`). El cliente indicó proceder: T-05 (`pdfdoc.py`). Añadidos menores fuera de `pdfdoc`: `AdjuntoPdf.enlazado` y la preferencia `zotero_datos`, que NFR-004 necesita | SDD-01 §6, DD-010 |
+| 2026-11-26 | Hallazgo en T-05, sin resolver, para el cliente: FR-01-004/CA2 habla de "menos de 800 caracteres en total" y el diseño aprobado (DD-010, CONFIG) clasifica por página con 100 caracteres. Se construyó lo del diseño; el CA se verifica con un PDF que cumple las dos condiciones | SRS-01 FR-01-004, SDD-01 DD-010 |
+| 2026-11-26 | Hallazgo en T-05, sin resolver, para el cliente: en un PDF escaneado no se detectan encabezados, así que no se recortan referencias ni apéndices (BR-007 no se cumple en escaneos). Usar la capa de texto antigua dio un corte falso en un escaneo real | SRS-01 BR-007, FR-04-008 |
 
 ## 2. Verificación
 Una fila por criterio verificado; la más reciente manda.
@@ -89,6 +92,16 @@ Una fila por criterio verificado; la más reciente manda.
 | 2026-11-26 | NFR-002 | PASS | `test_nfr_002_*` (2 pruebas): una sesión de lectura completa registra solo GET a `127.0.0.1`; el módulo no contiene ningún verbo de escritura. Se repite con la sesión completa en T-18 |
 | 2026-11-26 | T-04 · lectura real de Zotero 10.0.8, solo GET | PASS | 2 bibliotecas, 3 y 48 colecciones; `Muestra`: 10 documentos y el PDF suelto `suelto.pdf`, 10 archivos presentes en disco; `2027`: 0 sin la casilla y 11 con ella. 11 peticiones, todas GET |
 | 2026-11-26 | T-04 · suite completa y script de trazabilidad | PASS | 95 de 95 pruebas. Script: críticos solo del tipo "FR Must sin referencia en el código" |
+| 2026-11-26 | FR-01-004/CA1 | PASS (lógica) | `test_fr_01_004_ca1_*`. Los botones se verifican en T-14 |
+| 2026-11-26 | FR-01-004/CA2 | PASS (lógica) | `test_fr_01_004_ca2_*` (2 pruebas), con el criterio por página de DD-010. M-04 en pantalla se verifica en T-14 |
+| 2026-11-26 | FR-01-004/CA3 | PASS (lógica) | `test_fr_01_004_ca3_*`. M-05 en pantalla se verifica en T-14 |
+| 2026-11-26 | FR-01-004/CA4 | PASS | `test_fr_01_004_ca4_*`: imagen a página completa con más de 4000 caracteres, clasificada como escaneada |
+| 2026-11-26 | FR-03-001/CA1 | PASS | `test_fr_03_001_ca1_*` (3 pruebas): por formato, por el índice del PDF y con numeración romana |
+| 2026-11-26 | FR-03-001/CA2 | PASS | `test_fr_03_001_ca2_*` (2 pruebas) |
+| 2026-11-26 | T-05 · BR-007: referencias y apéndices fuera | PASS en PDF con texto; no se cumple en escaneos | `test_br_007_*` (3 pruebas). Ver el hallazgo en §1 |
+| 2026-11-26 | NFR-004 | PASS | `test_nfr_004_*` (11 pruebas): `..`, otra extensión, inexistente, fuera de la carpeta de Zotero, carpeta con nombre `.pdf`, archivo que no es PDF, ruta vacía |
+| 2026-11-26 | T-05 · lectura real de los 10 PDF de `Muestra`, sin modelo | PASS con 1 caso flojo | 7 con secciones y corte correctos; 2 escaneos en grupos de 3 páginas, sin corte; `suelto.pdf` (12 páginas) solo da 2 secciones y no detecta sus referencias |
+| 2026-11-26 | T-05 · suite completa y script de trazabilidad | PASS | 125 de 125 pruebas. Script: críticos solo del tipo "FR Must sin referencia en el código" |
 
 ## 3. Revisión de seguridad
 | Fecha/hora | Tarea o CR | Requisito ASVS | Resultado | Evidencia |
@@ -102,6 +115,8 @@ Una fila por criterio verificado; la más reciente manda.
 | 2026-11-26 | T-04 | NFR-002 (BR-001) | Sin hallazgos | Una sola puerta de salida (`_get`), solo GET, anfitrión fijo `127.0.0.1`, sin redirecciones ni variables de proxy del entorno |
 | 2026-11-26 | T-04 | NFR-004 (ASVS 2.2.1), parte de entrada | Sin hallazgos | Las claves de Zotero se validan (8 letras o dígitos) antes de formar una ruta; solo se acepta un enlace `file:///` local. La validación de la ruta del PDF antes de abrirlo es de T-05 |
 | 2026-11-26 | T-04 | NFR-006 (ASVS 1.3.2) | Sin hallazgos | Zotero se lanza con `subprocess.Popen` y lista de argumentos, sin intérprete de órdenes; la prueba permanente cubre el módulo |
+| 2026-11-26 | T-05 | NFR-004 (ASVS 2.2.1) | Sin hallazgos | La ruta se resuelve antes de comparar; se exige archivo existente, extensión `.pdf`, cabecera `%PDF-` y estar bajo la carpeta de datos de Zotero, salvo adjunto enlazado. El PDF se abre solo para leer |
+| 2026-11-26 | T-05 | NFR-006 (ASVS 1.3.2) | Sin hallazgos | El texto del PDF se trata como dato: solo se compara con expresiones regulares fijas. La prueba permanente cubre el módulo |
 
 ## 4. Interacción con el agente
 | Fecha/hora | Instrucción / corrección | Resultado |
@@ -122,7 +137,7 @@ en la fase 4.
 | 3 | Diseño trazable | FR con diseño en SDD-01 | Y/Y | 38/38 en SDD-01 v1.0 (2026-11-25) | | |
 | 4 | Código trazable | FR Must sin referencia en el código | 0 | — | | |
 | 5 | Verificación | FR Must sin verificación o en FAIL | 0 | — | | |
-| 6 | Regresión | Pruebas en FAIL en la suite completa | 0 | — | 0 de 95 tras T-04 (2026-11-26) | |
+| 6 | Regresión | Pruebas en FAIL en la suite completa | 0 | — | 0 de 125 tras T-05 (2026-11-26) | |
 | 7 | Seguridad | Hallazgos de la revisión de NFR-003 a NFR-006 | 0 | — | | |
 | 8 | Control de cambios | CR no cerrados o sin reflejo en SRS y SDD | 0 | 2: CR-001 y CR-002 `aprobado`, sin implementar | 2 tras T-01: CR-001 y CR-002 sin implementar; CR-003 `verificado` (2026-11-26) | |
 | 9 | Continuidad | Commits que no citan IDs | 0 | — (sin commits) | | |

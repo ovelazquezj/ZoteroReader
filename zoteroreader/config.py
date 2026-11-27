@@ -112,6 +112,7 @@ class Preferencias:
     volumen_voz: int = 80
     # Zotero
     zotero_exe: str = CONFIG["zotero_exe"]
+    zotero_datos: str = ""                     # carpeta de datos de Zotero; vacío: la de fábrica (NFR-004)
     clave_zotero_cifrada: str = ""             # clave de escritura de la API local (FR-02-003)
 
     # Dónde se guarda; no forma parte de lo guardado.
@@ -179,6 +180,10 @@ class Preferencias:
         self.set_clave_claude(clave)
         self.guardar()
         return True
+
+    # NFR-004: de fábrica, Zotero guarda sus datos en la carpeta `Zotero` del usuario (SUP-001).
+    def carpeta_zotero(self) -> Path:
+        return Path(self.zotero_datos) if self.zotero_datos.strip() else Path.home() / "Zotero"
 
     # FR-02-003, NFR-003
     def set_clave_zotero(self, clave: str) -> None:
