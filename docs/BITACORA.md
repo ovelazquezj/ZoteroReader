@@ -56,6 +56,8 @@ trazabilidad:
 | 2026-11-26 | T-04 subida a GitHub (`34aef0f`). El cliente indicó proceder: T-05 (`pdfdoc.py`). Añadidos menores fuera de `pdfdoc`: `AdjuntoPdf.enlazado` y la preferencia `zotero_datos`, que NFR-004 necesita | SDD-01 §6, DD-010 |
 | 2026-11-26 | Hallazgo en T-05, sin resolver, para el cliente: FR-01-004/CA2 habla de "menos de 800 caracteres en total" y el diseño aprobado (DD-010, CONFIG) clasifica por página con 100 caracteres. Se construyó lo del diseño; el CA se verifica con un PDF que cumple las dos condiciones | SRS-01 FR-01-004, SDD-01 DD-010 |
 | 2026-11-26 | Hallazgo en T-05, sin resolver, para el cliente: en un PDF escaneado no se detectan encabezados, así que no se recortan referencias ni apéndices (BR-007 no se cumple en escaneos). Usar la capa de texto antigua dio un corte falso en un escaneo real | SRS-01 BR-007, FR-04-008 |
+| 2026-11-26 | T-05 subida a GitHub (`3b8554a`). El cliente indicó proceder sin decidir los dos hallazgos de T-05, que siguen abiertos. T-06 (`modelo.py`), con modelo simulado. La continuación de una respuesta cortada se pide con un turno nuevo: Haiku 5.5 no admite que la petición termine con un turno del asistente | SDD-01 §6, DD-007 |
+| 2026-11-26 | Hallazgo del entorno: cargar la librería `anthropic` tarda de 40 a 55 s en el equipo (en los dos entornos; las pruebas tardan menos de 1 s). Causa sin averiguar. Afectará al arranque de la aplicación: se vigila en T-14 | — |
 
 ## 2. Verificación
 Una fila por criterio verificado; la más reciente manda.
@@ -102,6 +104,23 @@ Una fila por criterio verificado; la más reciente manda.
 | 2026-11-26 | NFR-004 | PASS | `test_nfr_004_*` (11 pruebas): `..`, otra extensión, inexistente, fuera de la carpeta de Zotero, carpeta con nombre `.pdf`, archivo que no es PDF, ruta vacía |
 | 2026-11-26 | T-05 · lectura real de los 10 PDF de `Muestra`, sin modelo | PASS con 1 caso flojo | 7 con secciones y corte correctos; 2 escaneos en grupos de 3 páginas, sin corte; `suelto.pdf` (12 páginas) solo da 2 secciones y no detecta sus referencias |
 | 2026-11-26 | T-05 · suite completa y script de trazabilidad | PASS | 125 de 125 pruebas. Script: críticos solo del tipo "FR Must sin referencia en el código" |
+| 2026-11-26 | FR-06-001/CA1 | PASS (lógica) | `test_fr_06_001_ca1_*`: F-01 con modelo, tokens y coste. Los botones se verifican en T-15 |
+| 2026-11-26 | FR-06-001/CA2 | PASS (lógica) | `test_fr_06_001_ca2_*`: estimar hace 0 peticiones y no tiene acceso al servicio. "Cancelar" se verifica en T-15 |
+| 2026-11-26 | FR-06-001/CA3 | PASS | `test_fr_06_001_ca3_*`: `coste no disponible`, sin importe |
+| 2026-11-26 | FR-06-002/CA1 | PASS | `test_fr_06_002_ca1_*` |
+| 2026-11-26 | FR-06-002/CA2 | PASS | `test_fr_06_002_ca2_*`: tramos consecutivos, sin huecos ni repeticiones |
+| 2026-11-26 | FR-06-002/CA5 | PASS (lógica) | `test_fr_06_002_ca5_*`: continúa y une. Que la sección no se dé por completa se verifica en T-09 |
+| 2026-11-26 | FR-06-002/CA6 | PASS (lógica) | `test_fr_06_002_ca6_*`: tras 2 continuaciones queda cortada y conserva lo recibido. El botón se verifica en T-15 |
+| 2026-11-26 | FR-06-003/CA1 | PASS (lógica) | `test_fr_06_003_ca1_*`. M-07 y las otras secciones se verifican en T-09 y T-15 |
+| 2026-11-26 | FR-06-003/CA2 | PASS (lógica) | `test_fr_06_003_ca2_*`. Que solo se repita la sección 2 se verifica en T-09 |
+| 2026-11-26 | FR-06-003/CA3 | PASS (lógica) | `test_fr_06_003_ca3_*` (2 pruebas): 300 de 1000 palabras es rechazo; el umbral es la mitad |
+| 2026-11-26 | FR-06-003/CA4 | PASS | `test_fr_06_003_ca4_*`: 1 sola petición, mismo modelo |
+| 2026-11-26 | FR-07-002/CA2 | PASS (lógica) | `test_fr_07_002_ca2_*`. F-03 en pantalla se verifica en T-15 |
+| 2026-11-26 | FR-07-002/CA3 | PASS | `test_fr_07_002_ca3_*`: `effort: high` explícito con 4 modelos |
+| 2026-11-26 | NFR-006 | PASS | Parte 2 de 2: `test_nfr_006_un_pdf_con_instrucciones_*` y `test_nfr_006_el_modulo_no_define_herramientas`. Con la parte 1 (T-01), completo |
+| 2026-11-26 | NFR-007 | PASS (simulado) | `test_nfr_007_*`: una petición que no cabe no sale. La medición real es de T-10 |
+| 2026-11-26 | T-06 · BR-004 y BR-009 | PASS | La estimación no puede llamar al servicio; la regla "el contenido es dato" cierra toda instrucción de sistema (`test_br_009_*`) |
+| 2026-11-26 | T-06 · suite completa y script de trazabilidad | PASS | 151 de 151 pruebas. Script: críticos solo del tipo "FR Must sin referencia en el código" |
 
 ## 3. Revisión de seguridad
 | Fecha/hora | Tarea o CR | Requisito ASVS | Resultado | Evidencia |
@@ -117,6 +136,8 @@ Una fila por criterio verificado; la más reciente manda.
 | 2026-11-26 | T-04 | NFR-006 (ASVS 1.3.2) | Sin hallazgos | Zotero se lanza con `subprocess.Popen` y lista de argumentos, sin intérprete de órdenes; la prueba permanente cubre el módulo |
 | 2026-11-26 | T-05 | NFR-004 (ASVS 2.2.1) | Sin hallazgos | La ruta se resuelve antes de comparar; se exige archivo existente, extensión `.pdf`, cabecera `%PDF-` y estar bajo la carpeta de datos de Zotero, salvo adjunto enlazado. El PDF se abre solo para leer |
 | 2026-11-26 | T-05 | NFR-006 (ASVS 1.3.2) | Sin hallazgos | El texto del PDF se trata como dato: solo se compara con expresiones regulares fijas. La prueba permanente cubre el módulo |
+| 2026-11-26 | T-06 | NFR-006 (ASVS 1.3.2), BR-009 | Sin hallazgos | Ninguna petición lleva herramientas; la respuesta del modelo solo se usa como texto; el contenido del documento nunca entra en la instrucción de sistema |
+| 2026-11-26 | T-06 | NFR-003 | Sin hallazgos | La clave solo se pasa al cliente de Anthropic. Los motivos de fallo guardan el tipo de error, no su mensaje. El módulo no escribe registros |
 
 ## 4. Interacción con el agente
 | Fecha/hora | Instrucción / corrección | Resultado |
@@ -137,7 +158,7 @@ en la fase 4.
 | 3 | Diseño trazable | FR con diseño en SDD-01 | Y/Y | 38/38 en SDD-01 v1.0 (2026-11-25) | | |
 | 4 | Código trazable | FR Must sin referencia en el código | 0 | — | | |
 | 5 | Verificación | FR Must sin verificación o en FAIL | 0 | — | | |
-| 6 | Regresión | Pruebas en FAIL en la suite completa | 0 | — | 0 de 125 tras T-05 (2026-11-26) | |
+| 6 | Regresión | Pruebas en FAIL en la suite completa | 0 | — | 0 de 151 tras T-06 (2026-11-26) | |
 | 7 | Seguridad | Hallazgos de la revisión de NFR-003 a NFR-006 | 0 | — | | |
 | 8 | Control de cambios | CR no cerrados o sin reflejo en SRS y SDD | 0 | 2: CR-001 y CR-002 `aprobado`, sin implementar | 2 tras T-01: CR-001 y CR-002 sin implementar; CR-003 `verificado` (2026-11-26) | |
 | 9 | Continuidad | Commits que no citan IDs | 0 | — (sin commits) | | |
