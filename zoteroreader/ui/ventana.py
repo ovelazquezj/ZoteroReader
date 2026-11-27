@@ -104,8 +104,10 @@ class Ventana(QMainWindow):
         self.hilos = Lanzador(self)
         self._operando = ""                 # operación lanzada desde esta ventana y aún sin terminar
         self._guardando_nota = False
+        self._abriendo = False
+        self._por_abrir = None
         self.setWindowTitle("ZoteroReader")
-        self.resize(1280, 780)
+        self.resize(1180, 720)
 
         # --- zona 1: bibliotecas
         self.arbol = QTreeWidget()
@@ -161,18 +163,34 @@ class Ventana(QMainWindow):
         self.boton_releer.clicked.connect(self.releer)
         self.contenido = QPlainTextEdit()                       # NFR-005: texto plano, sin HTML
         self.contenido.setReadOnly(True)
-        self.fila_operaciones = self._fila(self.boton_resumir, self.boton_traducir, self.boton_cancelar, self.progreso)
-        self.fila_seccion = self._fila(_etiqueta("Sección:"), self.combo_seccion, self.boton_seccion, self.boton_releer,
-                                       self.boton_nota)
-        self.fila_voz = self._fila(self.boton_escuchar_resumen, self.boton_escuchar, self.boton_pausa, self.boton_detener,
-                                   self.boton_anterior, self.boton_siguiente)
+        # Hallazgo del cliente (2026-11-26): con las filas largas la zona del lector no cabía en su
+        # pantalla y la mitad de los botones y avisos quedaba fuera. Ahora: pocas piezas por fila,
+        # los avisos en su propia línea y la zona puede estrecharse.
+        self.combo_seccion.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.combo_seccion.setMinimumContentsLength(18)
+        self.combo_pdf.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.combo_pdf.setMinimumContentsLength(18)
+        self.fila_operaciones = self._fila(self.boton_resumir, self.boton_traducir, self.boton_cancelar)
+        self.fila_seccion = self._fila(_etiqueta("Sección:"), self.combo_seccion, self.boton_seccion)
+        self.fila_extras = self._fila(self.boton_releer, self.boton_nota)
+        self.fila_voz = self._fila(self.boton_escuchar_resumen, self.boton_escuchar, self.boton_pausa, self.boton_detener)
+        self.fila_navegar = self._fila(self.boton_anterior, self.boton_siguiente)
         zona3 = self._columna(self.ficha, self._fila(self.combo_pdf, self.casilla_confidencial), self.mensaje,
-                              self.fila_operaciones, self.fila_seccion, self.fila_voz, self.estado_voz, self.consumo, self.contenido)
+                              self.fila_operaciones, self.progreso, self.fila_seccion, self.fila_extras, self.fila_voz,
+                              self.fila_navegar, self.estado_voz, self.consumo, self.contenido)
+        zona3.layout().setStretchFactor(self.contenido, 1)
+        for pieza in (zona1, zona2, zona3):
+            pieza.setMinimumWidth(180)
 
         division = QSplitter()
         for zona, ancho in ((zona1, 260), (zona2, 420), (zona3, 600)):
             division.addWidget(zona)
-        division.setSizes([260, 420, 600])
+        division.setSizes([240, 380, 660])
+        division.setChildrenCollapsible(False)
+        self.lista.setColumnWidth(0, 190)
+        self.lista.setColumnWidth(1, 90)
+        self.lista.setColumnWidth(2, 45)
+        self.lista.setColumnWidth(3, 40)
         self.setCentralWidget(division)
 
         # --- lectura
@@ -282,15 +300,38 @@ class Ventana(QMainWindow):
                 self.lista.blockSignals(False)
                 return
         self.lector.detener()
-        self.mensaje.setText("Abriendo el documento…")
-        self.hilos.lanzar(self.sesion.elegir, *dato, al_terminar=lambda _f: self._mostrar_ficha(),
-                          al_fallar=lambda e: self.mensaje.setText(mensaje_de_error(e)))
+        self._abrir(dato[0], dato[1], 0)
 
     def _elegir_pdf(self, indice: int) -> None:                 # FR-01-003/CA4
         f = self.sesion.ficha
         if f is not None:
             self.lector.detener()
-            self.hilos.lanzar(self.sesion.elegir, f.biblioteca, f.documento, indice, al_terminar=lambda _f: self._mostrar_ficha())
+            self._abrir(f.biblioteca, f.documento, indice)
+
+    # Los documentos se abren de uno en uno. Si llegan varios clics seguidos, solo se abre el último:
+    # así lo que se ve es siempre lo último que se eligió, y nunca hay dos lecturas de PDF a la vez.
+    def _abrir(self, biblioteca, documento, indice: int) -> None:
+        self._por_abrir = (biblioteca, documento, indice)
+        self.mensaje.setText("Abriendo el documento…")
+        if not self._abriendo:
+            self._abrir_el_siguiente()
+
+    def _abrir_el_siguiente(self) -> None:
+        pedido, self._por_abrir = self._por_abrir, None
+        if pedido is None:
+            return
+        self._abriendo = True
+        self._actualizar_botones()
+        self.hilos.lanzar(self.sesion.elegir, *pedido, al_terminar=lambda _f: self._abierto(None), al_fallar=self._abierto)
+
+    def _abierto(self, error: Exception | None) -> None:
+        self._abriendo = False
+        if self._por_abrir is not None:
+            self._abrir_el_siguiente()
+            return
+        self._mostrar_ficha()
+        if error is not None:
+            self.mensaje.setText(mensaje_de_error(error))
 
     def _marcar_confidencial(self, marcada: bool) -> None:      # FR-07-004
         self.sesion.marcar_confidencial(marcada)
@@ -335,7 +376,7 @@ class Ventana(QMainWindow):
     # FR-01-003/CA1 y CA2, FR-05-001/CA2, FR-05-002/CA3, FR-05-003
     def _actualizar_botones(self) -> None:
         f = self.sesion.ficha
-        libre = not self.sesion.en_curso and not self._operando
+        libre = not self.sesion.en_curso and not self._operando and not self._abriendo
         procesable = bool(f and f.procesable)
         self.boton_resumir.setEnabled(procesable and libre)
         self.boton_resumir.setText("Resumir de nuevo" if f and f.resumen else "Resumir")        # FR-02-002/CA2
@@ -366,11 +407,18 @@ class Ventana(QMainWindow):
     # ------------------------------------------------------------------ operaciones
     # FR-06-001, FR-07-004/CA1, BR-004
     def operar(self, tipo: str, *, seccion: int | None = None, modelo: str | None = None) -> None:
-        try:
-            preparacion = self.sesion.preparar(tipo, seccion=seccion, modelo=modelo)
-        except Exception as error:                              # sin clave: M-06, y ninguna petición
-            self.mensaje.setText(mensaje_de_error(error))
-            return
+        self._operando = tipo                                   # deshabilita los botones desde ya
+        self.mensaje.setText("")
+        self.progreso.setText("Preparando la estimación…")
+        self._actualizar_botones()
+        self.hilos.lanzar(lambda: self.sesion.preparar(tipo, seccion=seccion, modelo=modelo),
+                          al_terminar=lambda preparacion: self._confirmar_y_lanzar(tipo, preparacion),
+                          al_fallar=self._tras_fallo)             # sin clave: M-06, y ninguna petición
+
+    def _confirmar_y_lanzar(self, tipo: str, preparacion) -> None:
+        self._operando = ""
+        self.progreso.setText("")
+        self._actualizar_botones()
         if tipo == TRADUCIR and not preparacion.paginas:
             self.progreso.setText("La traducción ya está completa.")
             return
@@ -412,8 +460,8 @@ class Ventana(QMainWindow):
     def _tras_fallo(self, error: Exception) -> None:
         self._operando = ""
         self.progreso.setText("")
-        self.mensaje.setText(mensaje_de_error(error))
         self._mostrar_ficha()
+        self.mensaje.setText(mensaje_de_error(error))       # después de refrescar la ficha, para que no se borre
 
     # FR-06-005: la fila del documento activo refleja lo recién guardado.
     def _listar_sin_perder_seleccion(self) -> None:

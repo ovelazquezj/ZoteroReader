@@ -19,7 +19,7 @@ def main() -> int:
     with Almacen() as almacen:
         sesion = Sesion(Preferencias.cargar(), almacen, ZoteroLocal(), leer_ocr=ocr.leer_pagina)
         ventana = Ventana(sesion)
-        ventana.show()
+        ventana.showMaximized()
         ventana.conectar()
         return aplicacion.exec()
 

@@ -196,6 +196,9 @@ def test_fr_02_001_ca2_sin_clave_la_pantalla_muestra_m06(qt, mundo_sin_clave):
     m.elegir(m.documento())
     v._mostrar_ficha()
     v.boton_resumir.click()
+    for _ in range(40):
+        v.hilos.esperar()
+        qt.processEvents()
     assert v.mensaje.text() == "Falta la clave de la API de Claude. Captúrala en Configuración."
     assert m.modelo.peticiones == []
     v.close()
@@ -404,3 +407,54 @@ def test_la_ficha_como_texto():
     from zoteroreader.zotero_local import Biblioteca, Documento
     f = Ficha(Biblioteca("users/0", "Mi biblioteca"), Documento("K", "Título", ("Ana Pérez", "Luis Soto"), "2024", "Revista", ()))
     assert texto_de_ficha(f) == "Título\nAna Pérez, Luis Soto\n2024 · Revista"
+
+
+# ---------------------------------------------------------------- hallazgos del cliente en su prueba manual (2026-11-26)
+def test_la_zona_del_lector_cabe_en_una_pantalla_pequena(ventana, mundo):
+    """En la pantalla del cliente la mitad de los botones y avisos quedaba fuera de la ventana."""
+    abrir(ventana, mundo, mundo.documento("Un título largo " * 6))
+    ventana.resize(1180, 720)
+    ventana.show()
+    QApplication.processEvents()
+    assert ventana.minimumSizeHint().width() <= 1100, "la ventana puede estrecharse hasta caber en 1280 de ancho"
+    zona = ventana.contenido.parentWidget()
+    for boton in (ventana.boton_resumir, ventana.boton_traducir, ventana.boton_cancelar, ventana.boton_escuchar_resumen,
+                  ventana.boton_escuchar, ventana.boton_pausa, ventana.boton_detener, ventana.boton_anterior,
+                  ventana.boton_siguiente, ventana.boton_seccion, ventana.boton_releer, ventana.boton_nota):
+        derecha = boton.mapTo(zona, boton.rect().topRight()).x()
+        assert derecha <= zona.width(), f"{boton.text()!r} se sale de la zona del lector"
+    assert ventana.mensaje.wordWrap() and ventana.progreso.wordWrap()
+    assert ventana.mensaje.width() <= zona.width() and ventana.progreso.parentWidget() is zona, "los avisos van en su propia línea"
+
+
+def test_con_varios_clics_seguidos_se_muestra_el_ultimo_documento_elegido(ventana, mundo):
+    documentos = [mundo.documento(f"Documento {n}") for n in range(1, 6)]
+    ventana.conectar()
+    ventana.esperar()
+    ventana.arbol.setCurrentItem(ventana.arbol.topLevelItem(0).child(0))
+    ventana.esperar()
+    abiertos = []
+    original = mundo.sesion.elegir
+    mundo.sesion.elegir = lambda *a, **k: (abiertos.append(a[1].titulo), original(*a, **k))[1]
+    for i in range(ventana.lista.topLevelItemCount()):          # cinco clics sin esperar entre ellos
+        ventana.lista.setCurrentItem(ventana.lista.topLevelItem(i))
+    ventana.esperar()
+    ultimo = ventana.lista.topLevelItem(ventana.lista.topLevelItemCount() - 1).text(0)
+    assert ventana.ficha.text().splitlines()[0] == ultimo == mundo.sesion.ficha.documento.titulo
+    assert abiertos[-1] == ultimo and len(abiertos) <= 3, "los clics intermedios no se abren; nunca dos PDF a la vez"
+    assert ventana.boton_resumir.isEnabled() and ventana.mensaje.text() == ""
+
+
+def test_preparar_la_estimacion_no_ocupa_el_hilo_de_la_pantalla(ventana, mundo):
+    import threading
+    abrir(ventana, mundo, mundo.documento())
+    hilos = []
+    original = mundo.sesion.preparar
+    mundo.sesion.preparar = lambda *a, **k: (hilos.append(threading.current_thread() is threading.main_thread()), original(*a, **k))[1]
+    mundo.modelo.responde(Respuesta(RESUMEN))
+    ventana.boton_resumir.click()
+    assert ventana.progreso.text() == "Preparando la estimación…" and not ventana.boton_resumir.isEnabled()
+    ventana.esperar()
+    assert hilos == [False], "la primera estimación carga la librería del modelo: no debe congelar la ventana"
+    assert "## Problema" in ventana.contenido.toPlainText() and ventana.boton_resumir.isEnabled()
+
