@@ -138,7 +138,7 @@ class Sesion:
     # ------------------------------------------------------------------ Zotero
     # FR-01-001
     def conectar(self, **kw) -> None:
-        self.zotero.asegurar_disponible(self.prefs.zotero_exe, **kw)
+        self.zotero.asegurar_disponible(self.prefs.ejecutable_de_zotero(), **kw)
 
     def arbol(self) -> list[tuple[Biblioteca, list[Coleccion]]]:
         return [(b, self.zotero.colecciones(b)) for b in self.zotero.bibliotecas()]

@@ -1,0 +1,10 @@
+.git
+.venv
+data
+build
+dist
+piloto
+docs
+tests
+registro
+**/__pycache__

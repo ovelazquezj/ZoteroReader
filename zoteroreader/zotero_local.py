@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import os
 import re
+import shutil
 import subprocess
 import time
 from dataclasses import dataclass, field
@@ -107,7 +108,7 @@ def ruta_de_enlace(href: str) -> Path | None:
 # FR-01-001/CA2
 def lanzar_zotero(exe: str) -> None:
     """Abre Zotero minimizado y sin robar el foco. No espera a que responda."""
-    ruta = Path(exe)
+    ruta = Path(shutil.which(exe) or exe)
     if not ruta.is_file():
         raise ZoteroNoResponde(f"No se encontró el ejecutable de Zotero en {ruta}")
     inicio = None

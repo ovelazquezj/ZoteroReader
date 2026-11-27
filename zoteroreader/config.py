@@ -15,6 +15,9 @@ from __future__ import annotations
 
 import base64
 import json
+import os
+import shutil
+import sys
 from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 from typing import Callable
@@ -25,13 +28,34 @@ except ImportError:  # pragma: no cover - fuera de Windows
     win32crypt = None  # type: ignore
 
 RAIZ = Path(__file__).resolve().parent.parent
-DIR_DATOS = RAIZ / "data"                      # no se versiona (SDD-01 §4)
+NOMBRE_APP = "ZoteroReader"
+
+
+# NFR-012 (CR-006). Desde el código fuente los datos van en `data/`, junto al proyecto. En el
+# ejecutable empaquetado no hay proyecto: van en la carpeta de datos del usuario.
+def carpeta_de_datos(empaquetado: bool | None = None, sistema: str | None = None, entorno: dict | None = None) -> Path:
+    empaquetado = getattr(sys, "frozen", False) if empaquetado is None else empaquetado
+    sistema = os.name if sistema is None else sistema
+    entorno = os.environ if entorno is None else entorno
+    if not empaquetado:
+        return RAIZ / "data"
+    if sistema == "nt":
+        base = entorno.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
+    else:
+        base = entorno.get("XDG_DATA_HOME") or str(Path.home() / ".local" / "share")
+    return Path(base) / NOMBRE_APP
+
+
+DIR_DATOS = carpeta_de_datos()                 # no se versiona (SDD-01 §4)
 RUTA_CONFIG = DIR_DATOS / "config.json"
 RUTA_BD = DIR_DATOS / "zoteroreader.db"        # ADR-0002
 DIR_AUDIO = DIR_DATOS / "audio"                # FR-05-007
 DIR_EXPORTADO = DIR_DATOS / "exportado"        # FR-03-007 (CR-002)
 
 MASCARA_CLAVE = "••••••••"                     # FR-07-001/CA3
+PREFIJO_LLAVERO = "llavero:"                   # fuera de Windows el secreto vive en el llavero del sistema
+RUTAS_DE_ZOTERO_EN_LINUX = ("~/Zotero_linux-x86_64/zotero", "/opt/zotero/zotero", "/usr/lib/zotero/zotero",
+                            "/usr/local/bin/zotero", "/snap/bin/zotero-snap")
 
 # SDD-01 §4. Cambiar un valor de esta tabla es cambiar el diseño: entra por CR.
 CONFIG = {
@@ -79,14 +103,39 @@ def _cifrar(valor: str, dominio: str) -> str:
     if not valor:
         return ""
     if win32crypt is None:
-        raise RuntimeError("pywin32 no está instalado; no se puede cifrar el secreto con DPAPI")
+        return _guardar_en_llavero(valor, dominio)
     blob = win32crypt.CryptProtectData(valor.encode("utf-8"), "ZoteroReader", _entropia(dominio), None, None, 0)
     return base64.b64encode(blob).decode("ascii")
+
+
+# NFR-003, NFR-012 (CR-006). Fuera de Windows no hay DPAPI: el secreto se guarda en el llavero del
+# sistema (Secret Service, KWallet) y en `config.json` queda solo una referencia. Nunca en claro.
+def _guardar_en_llavero(valor: str, dominio: str) -> str:
+    try:
+        import keyring
+        keyring.set_password(NOMBRE_APP, dominio, valor)
+        if keyring.get_password(NOMBRE_APP, dominio) != valor:
+            raise RuntimeError("el llavero no devolvió lo guardado")
+    except Exception as e:
+        raise RuntimeError("No se pudo guardar el secreto: este equipo no tiene un llavero del sistema disponible. "
+                           "Como alternativa, define la variable de entorno ANTHROPIC_API_KEY antes de abrir "
+                           "ZoteroReader.") from e
+    return PREFIJO_LLAVERO + dominio
+
+
+def _leer_del_llavero(dominio: str) -> str:
+    try:
+        import keyring
+        return keyring.get_password(NOMBRE_APP, dominio) or ""
+    except Exception:
+        return ""
 
 
 # NFR-003
 def _descifrar(blob_b64: str, dominio: str) -> str:
     """Descifra. Cadena vacía si no hay dato, si está dañado o si es de otra cuenta."""
+    if blob_b64.startswith(PREFIJO_LLAVERO):
+        return _leer_del_llavero(blob_b64[len(PREFIJO_LLAVERO):])
     if not blob_b64 or win32crypt is None:
         return ""
     try:
@@ -156,7 +205,11 @@ class Preferencias:
 
     # FR-07-001
     def get_clave_claude(self) -> str:
-        return _descifrar(self.clave_claude_cifrada, "claude-api-key")
+        clave = _descifrar(self.clave_claude_cifrada, "claude-api-key")
+        if not clave and win32crypt is None:
+            # Solo fuera de Windows, y solo si no hay llavero: la clave puede venir del entorno (CR-006).
+            clave = os.environ.get("ANTHROPIC_API_KEY", "").strip()
+        return clave
 
     # FR-07-001 (M-06 cuando es falso)
     def tiene_clave(self) -> bool:
@@ -180,6 +233,18 @@ class Preferencias:
         self.set_clave_claude(clave)
         self.guardar()
         return True
+
+    # FR-01-001/CA2, NFR-012 (CR-006): en Windows, la ruta de CONFIG; en Linux, donde esté instalado.
+    def ejecutable_de_zotero(self, sistema: str | None = None) -> str:
+        if (sistema or os.name) == "nt" or self.zotero_exe != CONFIG["zotero_exe"]:
+            return self.zotero_exe
+        en_ruta = shutil.which("zotero")
+        if en_ruta:
+            return en_ruta
+        for candidata in RUTAS_DE_ZOTERO_EN_LINUX:
+            if Path(candidata).expanduser().is_file():
+                return str(Path(candidata).expanduser())
+        return "zotero"
 
     # NFR-004: de fábrica, Zotero guarda sus datos en la carpeta `Zotero` del usuario (SUP-001).
     def carpeta_zotero(self) -> Path:

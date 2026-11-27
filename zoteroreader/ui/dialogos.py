@@ -102,7 +102,12 @@ class Configuracion(QDialog):
         if not clave:
             self.estado_clave.setText("Escribe una clave para probarla.")
             return False
-        if self.prefs.probar_y_guardar_clave(clave, self._probar_clave):
+        try:
+            guardada = self.prefs.probar_y_guardar_clave(clave, self._probar_clave)
+        except RuntimeError as error:              # sin llavero del sistema (Linux): se explica, no se cae
+            self.estado_clave.setText(str(error))
+            return False
+        if guardada:
             self.clave.clear()
             self.clave.setPlaceholderText(f"Guardada ({self.prefs.clave_para_mostrar()})")
             self.estado_clave.setText("La clave funciona y quedó guardada.")

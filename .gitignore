@@ -10,3 +10,6 @@ __pycache__/
 
 # Piloto: resultados con traducciones de artículos de terceros
 piloto/resultados/
+build/
+dist/
+*.spec

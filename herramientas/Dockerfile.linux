@@ -1,0 +1,27 @@
+# Entorno de compilación del ejecutable de Linux (NFR-012, CR-006).
+#
+# Debian 11 trae glibc 2.31 (2020). Un ejecutable compilado aquí funciona en las distribuciones de
+# 64 bits (x86-64) con esa versión de la biblioteca del sistema o una posterior: Debian 11+,
+# Ubuntu 20.04+, Fedora 32+, RHEL/Alma/Rocky 9+, openSUSE Leap 15.3+, Arch, Manjaro, Mint 20+.
+FROM python:3.12-slim-bullseye
+
+# Debian 11 ya no publica su repositorio de seguridad en la ubicación de siempre: se usa solo el
+# principal. Es un entorno de compilación de un solo uso, no un sistema en servicio.
+RUN echo "deb http://deb.debian.org/debian bullseye main" > /etc/apt/sources.list
+
+# Bibliotecas que Qt carga al arrancar: PyInstaller las recoge del sistema donde compila.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        binutils libgl1 libegl1 libglib2.0-0 libfontconfig1 libfreetype6 libdbus-1-3 libxkbcommon0 libxkbcommon-x11-0 \
+        libx11-6 libx11-xcb1 libxcb1 libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 \
+        libxcb-render-util0 libxcb-render0 libxcb-shape0 libxcb-shm0 libxcb-sync1 libxcb-xfixes0 libxcb-xinerama0 \
+        libxcb-xkb1 libxcb-util1 libxext6 libxrender1 libsm6 libice6 libwayland-client0 libwayland-cursor0 \
+        libwayland-egl1 libpulse0 libasound2 libnss3 libgomp1 libespeak1 \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /obra
+COPY requirements.txt requirements-linux.txt ./
+RUN pip install --no-cache-dir -r requirements-linux.txt pyinstaller
+COPY lanzador.py ./
+COPY zoteroreader ./zoteroreader
+COPY herramientas/empaquetar.py ./herramientas/empaquetar.py
+CMD ["python", "herramientas/empaquetar.py"]
