@@ -193,7 +193,7 @@ def test_dd_008_cada_peticion_lleva_una_pagina_y_el_contexto_de_sus_vecinas(tmp_
     contexto = contenido[1]["text"]
     assert "Final de la página anterior (contexto, no lo traduzcas)" in contexto and "Section value 10.15 holds" in contexto
     assert "Inicio de la página siguiente (contexto, no lo traduzcas)" in contexto and "3 Results" in contexto
-    assert "Una frase pertenece a la página donde empieza" in simulado.peticiones[0]["system"]
+    assert "solo como contexto para entender esas frases partidas" in simulado.peticiones[0]["system"]
 
 
 def test_adr_0004_tres_peticiones_a_la_vez_y_ninguna_pagina_perdida(tmp_path, almacen):
@@ -232,8 +232,46 @@ def test_armar_textos_reparte_una_pagina_compartida_sin_perder_ni_repetir():
                  {"orden": 3, "pagina_ini": 3, "pagina_fin": 3}]
     paginas = {1: "## Uno\nA1", 2: "A2 sigue\n## Dos\nB2", 3: "B3 sigue\n## Tres\nC3"}
     armado = tr.armar_textos(secciones, paginas)
-    assert armado == {1: "## Uno\nA1\n\nA2 sigue", 2: "## Dos\nB2\n\nB3 sigue", 3: "## Tres\nC3"}
+    assert armado == {1: "## Uno\nA1 A2 sigue", 2: "## Dos\nB2 B3 sigue", 3: "## Tres\nC3"}
     # Si los encabezados no coinciden con lo esperado, la página entera va a la primera sección que la contiene.
     sin_marcas = tr.armar_textos(secciones, {1: "A1", 2: "A2 y B2 sin encabezado", 3: "B3 y C3"})
-    assert sin_marcas == {1: "A1\n\nA2 y B2 sin encabezado", 2: "B3 y C3", 3: ""}
+    assert sin_marcas == {1: "A1 A2 y B2 sin encabezado", 2: "B3 y C3", 3: ""}
     assert "".join(sin_marcas.values()).count("A2 y B2") == 1
+
+
+# ---------------------------------------------------------------- DD-008 tras la medición de T-10 (CR-004)
+def test_dd_008_una_frase_partida_entre_paginas_se_cose_al_armar():
+    a = "Primer párrafo completo.\n\nLian et al. [14] utilizaron una red para aprender el embedding de la consulta,"
+    b = "del usuario y del documento a la vez.\n\nSegundo párrafo de la página siguiente."
+    assert tr.unir_paginas([a, b]) == ("Primer párrafo completo.\n\nLian et al. [14] utilizaron una red para aprender el embedding "
+                                       "de la consulta, del usuario y del documento a la vez.\n\nSegundo párrafo de la página siguiente.")
+
+
+def test_dd_008_las_notas_al_pie_pasan_detras_del_parrafo_cosido():
+    a = "La frase queda a medias porque la página se acaba\n\n[NOTA AL PIE] 1 Nota de la primera página."
+    b = "y sigue aquí hasta su punto.\n\nOtro párrafo."
+    assert tr.unir_paginas([a, b]) == ("La frase queda a medias porque la página se acaba y sigue aquí hasta su punto.\n\n"
+                                       "[NOTA AL PIE] 1 Nota de la primera página.\n\nOtro párrafo.")
+
+
+def test_dd_008_no_se_cose_lo_que_no_es_una_frase_partida():
+    assert tr.unir_paginas(["Frase cerrada.", "Otra frase."]) == "Frase cerrada.\n\nOtra frase."
+    assert tr.unir_paginas(["Texto a medias", "## 2 Método\n\nTexto."]) == "Texto a medias\n\n## 2 Método\n\nTexto."
+    assert tr.unir_paginas(["Texto a medias", "Fig. 1. Visión general."]) == "Texto a medias\n\nFig. 1. Visión general."
+    assert tr.unir_paginas(["| a | b |\n|---|---|\n| 1 | 2 |", "sigue el texto."]) == "| a | b |\n|---|---|\n| 1 | 2 |\n\nsigue el texto."
+    assert tr.unir_paginas([]) == "" and tr.unir_paginas(["solo una"]) == "solo una"
+
+
+def test_dd_008_la_instruccion_pide_traducir_la_pagina_tal_como_esta():
+    assert "Traduce exactamente lo que hay en esta página, de principio a fin" in tr.INSTRUCCION
+    assert "no lo traduzcas ni lo añadas" in tr.INSTRUCCION
+
+
+def test_dd_008_la_continuacion_puede_venir_detras_de_una_figura():
+    a = "Un modelo preentrenado, equipado con una pérdida consciente de la posición"
+    b = "Fig. 2. Visión general.\n\nDescripción de la figura: un diagrama.\n\nse alimenta con las características del usuario.\n\nOtro párrafo."
+    assert tr.unir_paginas([a, b]) == ("Un modelo preentrenado, equipado con una pérdida consciente de la posición se alimenta con las "
+                                       "características del usuario.\n\nFig. 2. Visión general.\n\nDescripción de la figura: un diagrama.\n\nOtro párrafo.")
+    # Si tras la figura el texto empieza con mayúscula, no se asume que sea la continuación.
+    c = "Fig. 2. Visión general.\n\nEl modelo se alimenta."
+    assert tr.unir_paginas([a, c]) == a + "\n\n" + c

@@ -182,9 +182,13 @@ class DocumentoPdf:
         return self._pagina(numero).get_text("text")
 
     def bloques(self, numero: int) -> list[Bloque]:
-        """Los bloques de texto de la página, en orden de lectura."""
+        """Los bloques de texto de la página, en el orden del propio PDF.
+
+        No se reordenan por posición: en una página a dos columnas eso mezclaría las columnas
+        (medido en T-10: las referencias de la columna derecha quedaban antes de su encabezado).
+        """
         salida = []
-        for b in self._pagina(numero).get_text("dict", sort=True)["blocks"]:
+        for b in self._pagina(numero).get_text("dict")["blocks"]:
             tramos = [s for linea in b.get("lines", []) for s in linea["spans"] if s["text"].strip()]
             if not tramos:
                 continue
@@ -220,7 +224,7 @@ class DocumentoPdf:
         pagina = self._pagina(numero)
         alto = pagina.rect.height or 1.0
         salida = []
-        for b in pagina.get_text("dict", sort=True)["blocks"]:
+        for b in pagina.get_text("dict")["blocks"]:
             for linea in b.get("lines", []):
                 tramos = tuple((s["text"], round(s["size"], 1)) for s in linea["spans"] if s["text"].strip())
                 if tramos:

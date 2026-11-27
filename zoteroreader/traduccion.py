@@ -48,7 +48,7 @@ Reglas:
 8. Notas al pie. Deja la llamada a la nota donde está y escribe el texto de cada nota al final, en una línea que empiece por "{MARCA_NOTA}".
 9. Si una parte de la página no es legible, escribe "{MARCA_ILEGIBLE}" en su lugar. Nunca rellenes con texto supuesto.
 10. No traduzcas la lista de referencias bibliográficas ni los apéndices: si empiezan en esta página, detente justo antes de su encabezado y no lo escribas. Omite los encabezados y pies de página repetidos y los números de página.
-11. Límites de la página. Una frase pertenece a la página donde empieza. Si la página empieza con el final de una frase que venía de la página anterior, no lo traduzcas. Si termina con una frase incompleta, complétala con el inicio de la página siguiente, que se te da como contexto. El contexto no se traduce: solo sirve para no partir frases.
+11. Límites de la página. Traduce exactamente lo que hay en esta página, de principio a fin. Si la página empieza a mitad de una frase, traduce ese resto tal como está, sin reconstruir su comienzo. Si termina a mitad de una frase, tradúcela hasta donde llega y no la completes. El texto de las páginas vecinas se te da solo como contexto para entender esas frases partidas: no lo traduzcas ni lo añadas.
 
 Devuelve solo la traducción, sin comentarios tuyos."""
 
@@ -56,6 +56,15 @@ Devuelve solo la traducción, sin comentarios tuyos."""
 INSTRUCCION_ESCANEADA = INSTRUCCION + f"""
 
 Esta página es una imagen escaneada. Léela con cuidado. Si toda la página es ilegible, responde únicamente "{MARCA_ILEGIBLE}"."""
+
+ILEGIBLE = "ilegible"               # motivo guardado en una página escaneada que no se pudo leer
+
+
+# FR-04-008/CA3
+def es_ilegible(texto: str) -> bool:
+    """La respuesta dice que la página entera no se puede leer: la marca y casi nada más."""
+    return MARCA_ILEGIBLE in texto and len(texto.replace(MARCA_ILEGIBLE, " ").split()) < 8
+
 
 RE_ENCABEZADO = re.compile(r"^##\s+(.*\S)\s*$", re.M)
 
@@ -88,6 +97,8 @@ class VistaSeccion:
     marca: str                      # F-03
     con_ocr: bool                   # FR-04-008/CA5
     paginas: tuple[int, ...]
+    avisos_de_pagina: tuple[str, ...] = ()      # M-13 por cada página escaneada que no se pudo leer
+    cifras_sin_respaldo: tuple[str, ...] = ()   # FR-04-001/CA4
 
 
 # FR-03-004/CA1 (F-02)
@@ -102,6 +113,53 @@ def _partir_por_encabezados(texto: str) -> tuple[str, list[str]]:
         return texto, []
     trozos = [texto[a:b] for a, b in zip(cortes, cortes[1:] + [len(texto)])]
     return texto[:cortes[0]], trozos
+
+
+CIERRES_DE_FRASE = ".!?:;)]»”\"*|"
+RE_INICIO_NO_CORRIDO = re.compile(r"^(#|\||[-*+] |\d+[.)] |\$\$|Fig\.|Figura |Tabla |Table |Descripción |Para voz:|\[NOTA AL PIE\])")
+
+
+# DD-008 (CR-004): una frase partida entre dos páginas se cose al armar la sección.
+def unir_paginas(trozos: list[str]) -> str:
+    """Une los textos de páginas consecutivas.
+
+    Si uno termina a mitad de frase y el siguiente empieza con texto corrido, se unen con un
+    espacio en lugar de un salto de párrafo; las notas al pie del primero pasan detrás del párrafo
+    cosido. No se pierde ni se repite nada.
+    """
+    unido = ""
+    for trozo in trozos:
+        trozo = trozo.strip()
+        if not unido:
+            unido = trozo
+            continue
+        lineas = unido.split("\n")
+        notas: list[str] = []
+        while lineas and (not lineas[-1].strip() or lineas[-1].lstrip().startswith(MARCA_NOTA)):
+            ultima = lineas.pop()
+            if ultima.strip():
+                notas.insert(0, ultima)
+        cuerpo = "\n".join(lineas).rstrip()
+        ultima_linea = cuerpo.split("\n")[-1].lstrip() if cuerpo else ""
+        parrafos = [p for p in trozo.split("\n\n") if p.strip()]
+        continuacion = None
+        if cuerpo and cuerpo[-1] not in CIERRES_DE_FRASE and not ultima_linea.startswith(("#", "|")):
+            # La continuación es el primer párrafo de texto corrido. Puede venir detrás de figuras o
+            # tablas que la página siguiente coloca arriba (medido en T-10); entonces debe empezar en minúscula.
+            for i, parrafo in enumerate(parrafos):
+                if RE_INICIO_NO_CORRIDO.match(parrafo.lstrip()):
+                    if parrafo.lstrip().startswith("#"):
+                        break
+                    continue
+                if i == 0 or parrafo.lstrip()[:1].islower():
+                    continuacion = i
+                break
+        if continuacion is not None:
+            resto = parrafos[:continuacion] + parrafos[continuacion + 1:]
+            unido = "\n\n".join([cuerpo + " " + parrafos[continuacion].strip()] + (["\n".join(notas)] if notas else []) + resto)
+        else:
+            unido = unido + "\n\n" + trozo
+    return unido
 
 
 # DD-004: la sección como vista sobre sus páginas.
@@ -136,7 +194,7 @@ def armar_textos(secciones: list[dict], paginas: dict[int, str]) -> dict[int, st
                 textos_por_seccion[seccion["orden"]].append(trozo)
         else:
             textos_por_seccion[contienen[0]["orden"]].append(texto)
-    return {orden: "\n\n".join(t.strip() for t in trozos if t.strip()) for orden, trozos in textos_por_seccion.items()}
+    return {orden: unir_paginas([t for t in trozos if t.strip()]) for orden, trozos in textos_por_seccion.items()}
 
 
 # FR-03-002/CA1 y CA2, FR-04-006/CA1, FR-04-008/CA5, FR-06-003/CA1, BR-005
@@ -162,7 +220,9 @@ def vista_de_secciones(almacen: Almacen, huella: str) -> list[VistaSeccion]:
         modelos = list(dict.fromkeys(paginas[n]["modelo"] for n in numeros if n in hechas and paginas[n]["modelo"]))
         vistas.append(VistaSeccion(s["orden"], titulo, s["estado"], texto, tuple(s["cifras_faltantes"]), aviso,
                                    textos.f03(", ".join(modelos)) if modelos else "",
-                                   any(paginas[n]["tipo"] == ESCANEADA for n in numeros if n in paginas), numeros))
+                                   any(paginas[n]["tipo"] == ESCANEADA for n in numeros if n in paginas), numeros,
+                                   tuple(textos.m13(n) for n in numeros if n in paginas and paginas[n]["error"] == ILEGIBLE),
+                                   tuple(cifras.cifras_sin_respaldo(texto, MARCA_TABLA))))
     return vistas
 
 
@@ -282,11 +342,15 @@ class Traductor:
             partes.append(ParteTexto(contexto))
         r = self.modelo.pedir(INSTRUCCION_ESCANEADA if escaneada else INSTRUCCION, partes, palabras_original=palabras)
         estado = {mod.OK: alm.HECHA, mod.RECHAZADA: alm.RECHAZADA}.get(r.estado, alm.FALLIDA)
+        texto = r.texto if r.estado in (mod.OK, mod.CORTADA) else ""            # FR-06-002/CA6: lo cortado se conserva
+        motivo = r.motivo
+        if escaneada and r.ok and es_ilegible(texto):
+            # FR-04-008/CA3, BR-003, BR-008: se dice que no se pudo leer; no se le atribuye texto ni cifras.
+            texto, motivo = textos.m13(numero), ILEGIBLE
         self.almacen.guardar_pagina(
-            self.huella, numero, tipo=info.tipo, estado=estado,
-            texto_es=r.texto if r.estado in (mod.OK, mod.CORTADA) else "",      # FR-06-002/CA6: lo cortado se conserva
+            self.huella, numero, tipo=info.tipo, estado=estado, texto_es=texto,
             modelo=r.modelo, tokens_entrada=r.tokens_entrada, tokens_salida=r.tokens_salida, usd=r.usd,
-            continuaciones=r.continuaciones, error=r.motivo)
+            continuaciones=r.continuaciones, error=motivo)
         return r
 
     # ------------------------------------------------------------------ secciones

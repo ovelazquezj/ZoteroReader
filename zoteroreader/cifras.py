@@ -21,6 +21,8 @@ from zoteroreader.pdfdoc import ESCANEADA, DocumentoPdf, Linea
 RE_NUMERO = re.compile(r"(?<![A-Za-z0-9_.,])(\d{1,3}(?:,\d{3})+(?!\d)|\d+)((?:[.,]\d+)?)")
 RE_SIGNO = re.compile(r"(?:^|(?<=[\s(=\[{<>≤≥]))[-−]$")
 RE_CITA = re.compile(r"\[\s*\d+(?:\s*[,;–—-]\s*\d+)*\s*\]")
+# Datos de publicación en el margen de una página (DOI, ISBN, "pp. 269–284"): no son cifras del texto.
+RE_DATOS_EDITORIALES = re.compile(r"doi\.org|doi|https?://|©|ISBN|ISSN|\(Eds?\.\)|pp\.\s*\d|LNCS", re.I)
 RE_SOLO_NUMERO = re.compile(r"^[\s\-–—.|]*\d+[\s\-–—.|]*$")
 RE_NUMERO_DE_ECUACION = re.compile(r"\(\d{1,3}[a-z]?\)\s*$")
 RE_PALABRA_LARGA = re.compile(r"[A-Za-zÁÉÍÓÚÑáéíóúñ]{4,}")
@@ -135,7 +137,8 @@ class LectorCifras:
         return linea.abajo <= ZONA_DE_MARGEN or linea.arriba >= 1 - ZONA_DE_MARGEN
 
     def _excluida(self, linea: Linea) -> bool:
-        if self._en_margen(linea) and (RE_SOLO_NUMERO.match(linea.texto) or _clave_de_margen(linea.texto) in self._repetidas):
+        if self._en_margen(linea) and (RE_SOLO_NUMERO.match(linea.texto) or RE_DATOS_EDITORIALES.search(linea.texto)
+                                       or _clave_de_margen(linea.texto) in self._repetidas):
             return True
         # Texto de dentro de una figura (ejes, rótulos): letra mucho menor que la del cuerpo.
         # Medido con el piloto el 2026-11-26: de ahí salían todas las falsas alarmas restantes.
