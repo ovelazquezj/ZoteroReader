@@ -16,8 +16,6 @@ import base64
 from dataclasses import dataclass
 from typing import Any
 
-import anthropic
-
 from zoteroreader import textos
 from zoteroreader.config import CONFIG
 
@@ -167,13 +165,20 @@ def _texto_de(mensaje: Any) -> str:
     return "".join(b.text for b in mensaje.content if getattr(b, "type", "") == "text")
 
 
+# La librería de Anthropic tarda en cargarse (de 4 a 55 s medidos en el equipo del cliente): se
+# carga la primera vez que hace falta, no al abrir la ventana.
+def _sdk() -> Any:
+    import anthropic
+    return anthropic
+
+
 class FaltaClave(Exception):
     """No hay clave de la API configurada (M-06)."""
 
 
 # FR-07-001
-def crear_cliente(clave: str) -> anthropic.Anthropic:
-    return anthropic.Anthropic(api_key=clave, max_retries=3)
+def crear_cliente(clave: str) -> Any:
+    return _sdk().Anthropic(api_key=clave, max_retries=3)
 
 
 # FR-02-001/CA2, FR-07-002/CA2: sin clave no se crea ningún cliente ni se hace ninguna petición.
@@ -190,7 +195,9 @@ def probar_clave(clave: str, cliente: Any = None) -> bool:
     try:
         (cliente or crear_cliente(clave)).models.list(limit=1)
         return True
-    except anthropic.APIError:
+    except Exception as error:
+        if not isinstance(error, _sdk().APIError):
+            raise
         return False
 
 
@@ -219,7 +226,9 @@ class Modelo:
         while True:
             try:
                 mensaje = self._enviar(sistema, mensajes)
-            except anthropic.APIError as e:
+            except Exception as e:
+                if not isinstance(e, _sdk().APIError):
+                    raise
                 return self._resultado(FALLIDA, texto, entrada, salida, continuaciones, type(e).__name__)
             entrada += mensaje.usage.input_tokens
             salida += mensaje.usage.output_tokens

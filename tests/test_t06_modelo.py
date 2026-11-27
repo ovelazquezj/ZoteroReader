@@ -240,3 +240,12 @@ def test_fr_07_001_ca1_y_ca2_probar_la_clave_no_gasta_y_distingue_la_rechazada(t
     prefs = Preferencias.cargar(tmp_path / "config.json")
     assert prefs.probar_y_guardar_clave("sk-ant-mala", lambda c: mod.probar_clave(c, cliente=simulado)) is False
     assert not prefs.tiene_clave()
+
+
+def test_abrir_la_ventana_no_carga_la_libreria_del_modelo():
+    import subprocess
+    import sys
+    codigo = "import sys; import zoteroreader.ui.sesion, zoteroreader.modelo; print('anthropic' in sys.modules)"
+    salida = subprocess.run([sys.executable, "-c", codigo], capture_output=True, text=True, cwd=str(mod.__file__).rsplit("zoteroreader", 1)[0])
+    assert salida.stdout.strip() == "False", salida.stderr
+
