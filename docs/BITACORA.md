@@ -59,6 +59,7 @@ trazabilidad:
 | 2026-11-26 | T-05 subida a GitHub (`3b8554a`). El cliente indicó proceder sin decidir los dos hallazgos de T-05, que siguen abiertos. T-06 (`modelo.py`), con modelo simulado. La continuación de una respuesta cortada se pide con un turno nuevo: Haiku 5.5 no admite que la petición termine con un turno del asistente | SDD-01 §6, DD-007 |
 | 2026-11-26 | Hallazgo del entorno: cargar la librería `anthropic` tarda de 40 a 55 s en el equipo (en los dos entornos; las pruebas tardan menos de 1 s). Causa sin averiguar. Afectará al arranque de la aplicación: se vigila en T-14 | — |
 | 2026-11-26 | T-06 subida a GitHub (`7935311`). El cliente indicó proceder con todo lo que resta, sin consultar commits ni tareas, y pidió un reporte al final. Los dos hallazgos de T-05 siguen sin decidir: se mantiene lo construido | SDD-01 §6 |
+| 2026-11-26 | T-08: exclusiones medidas sobre 9 páginas reales del piloto (Artículo B, traducción de Haiku guardada), sin modelo. Sin exclusiones: 58 falsas alarmas. Con DD-009 tal como estaba escrito: 39, todas del texto de dentro de las figuras y del sello de arXiv. Añadidas dos exclusiones (líneas con letra menor que 0.65 del cuerpo; sello de arXiv): quedan 2, en un tramo que Haiku había declinado. Coste de las exclusiones: se verifican 107 cifras distintas de 199; una tabla en letra diminuta quedaría sin verificar | SDD-01 DD-009, `piloto/RESULTADOS.md` |
 
 ## 2. Verificación
 Una fila por criterio verificado; la más reciente manda.
@@ -128,6 +129,15 @@ Una fila por criterio verificado; la más reciente manda.
 | 2026-11-26 | FR-02-001/CA4 | PASS | `test_fr_02_001_ca4_*`: 440 sin aviso; 520 muestra el número; 0 peticiones adicionales |
 | 2026-11-26 | FR-06-002/CA3 | PASS | `test_fr_06_002_ca3_*`: 60 páginas en 3 tramos (25, 25, 10) y un resumen final |
 | 2026-11-26 | T-07 · BR-005 y BR-006 | PASS | Marca F-03 con el modelo; apartados y recuento de palabras (`test_br_006_*`) |
+| 2026-11-26 | FR-04-004/CA1 | PASS | `test_fr_04_004_ca1_*` |
+| 2026-11-26 | FR-04-005/CA1 | PASS | `test_fr_04_005_ca1_*` |
+| 2026-11-26 | FR-04-005/CA2 | PASS | `test_fr_04_005_ca2_*`: lista `94.3` |
+| 2026-11-26 | FR-04-005/CA3 | PASS | `test_fr_04_005_ca3_*` (6 casos de separadores de miles) |
+| 2026-11-26 | FR-04-005/CA4 | PASS | `test_fr_04_005_ca4_*`: cuenta repeticiones |
+| 2026-11-26 | FR-04-005/CA6 | PASS | `test_fr_04_005_ca6_*`: encabezado repetido, número de página, cita y ecuación fuera, con un PDF generado |
+| 2026-11-26 | FR-04-005/CA7 | PASS | `test_fr_04_005_ca7_*`: `82.90` contra `82.09` en una tabla |
+| 2026-11-26 | NFR-001 | PASS | `test_nfr_001_*`: 7 cifras alteradas a propósito, las 7 marcadas |
+| 2026-11-26 | T-08 · medición de DD-009 sobre el piloto | PASS con reserva | 2 falsas alarmas en 9 páginas (antes 58); control: una cifra alterada a mano se marca. Ver §1 |
 
 ## 3. Revisión de seguridad
 | Fecha/hora | Tarea o CR | Requisito ASVS | Resultado | Evidencia |
@@ -146,6 +156,7 @@ Una fila por criterio verificado; la más reciente manda.
 | 2026-11-26 | T-06 | NFR-006 (ASVS 1.3.2), BR-009 | Sin hallazgos | Ninguna petición lleva herramientas; la respuesta del modelo solo se usa como texto; el contenido del documento nunca entra en la instrucción de sistema |
 | 2026-11-26 | T-06 | NFR-003 | Sin hallazgos | La clave solo se pasa al cliente de Anthropic. Los motivos de fallo guardan el tipo de error, no su mensaje. El módulo no escribe registros |
 | 2026-11-26 | T-07 | NFR-006, BR-009 | Sin hallazgos | El resumen usa la puerta de `modelo.py`: sin herramientas y con la regla "el contenido es dato" |
+| 2026-11-26 | T-08 | NFR-006 | Sin hallazgos | `cifras.py` no usa red ni modelo; solo expresiones regulares fijas sobre texto tratado como dato |
 
 ## 4. Interacción con el agente
 | Fecha/hora | Instrucción / corrección | Resultado |
@@ -166,7 +177,7 @@ en la fase 4.
 | 3 | Diseño trazable | FR con diseño en SDD-01 | Y/Y | 38/38 en SDD-01 v1.0 (2026-11-25) | | |
 | 4 | Código trazable | FR Must sin referencia en el código | 0 | — | | |
 | 5 | Verificación | FR Must sin verificación o en FAIL | 0 | — | | |
-| 6 | Regresión | Pruebas en FAIL en la suite completa | 0 | — | 0 de 160 tras T-07 (2026-11-26) | |
+| 6 | Regresión | Pruebas en FAIL en la suite completa | 0 | — | 0 de 181 tras T-08 (2026-11-26) | |
 | 7 | Seguridad | Hallazgos de la revisión de NFR-003 a NFR-006 | 0 | — | | |
 | 8 | Control de cambios | CR no cerrados o sin reflejo en SRS y SDD | 0 | 2: CR-001 y CR-002 `aprobado`, sin implementar | 2 tras T-01: CR-001 y CR-002 sin implementar; CR-003 `verificado` (2026-11-26) | |
 | 9 | Continuidad | Commits que no citan IDs | 0 | — (sin commits) | | |
