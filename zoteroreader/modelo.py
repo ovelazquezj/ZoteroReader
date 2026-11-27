@@ -167,9 +167,21 @@ def _texto_de(mensaje: Any) -> str:
     return "".join(b.text for b in mensaje.content if getattr(b, "type", "") == "text")
 
 
+class FaltaClave(Exception):
+    """No hay clave de la API configurada (M-06)."""
+
+
 # FR-07-001
 def crear_cliente(clave: str) -> anthropic.Anthropic:
     return anthropic.Anthropic(api_key=clave, max_retries=3)
+
+
+# FR-02-001/CA2, FR-07-002/CA2: sin clave no se crea ningún cliente ni se hace ninguna petición.
+def abrir(preferencias: Any, cliente: Any = None) -> "Modelo":
+    """La puerta al modelo que el investigador eligió en Configuración."""
+    if not preferencias.tiene_clave():
+        raise FaltaClave(textos.TEXTOS["M-06"])
+    return Modelo(cliente or crear_cliente(preferencias.get_clave_claude()), preferencias.modelo)
 
 
 # FR-07-001/CA1 y CA2

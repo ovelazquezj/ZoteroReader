@@ -62,6 +62,15 @@ class Bloque:
 
 
 @dataclass(frozen=True)
+class Linea:
+    """Una línea de texto: sus tramos con tamaño de letra y su posición vertical (0 arriba, 1 abajo)."""
+    texto: str
+    tramos: tuple[tuple[str, float], ...]
+    arriba: float
+    abajo: float
+
+
+@dataclass(frozen=True)
 class InfoPagina:
     numero: int         # desde 1
     tipo: str           # "texto" o "escaneada"
@@ -195,6 +204,28 @@ class DocumentoPdf:
         with pymupdf.open() as nuevo:
             nuevo.insert_pdf(self._doc, from_page=numero - 1, to_page=numero - 1)
             return nuevo.tobytes(garbage=3, deflate=True)
+
+    # FR-02-001, FR-06-002/CA3: un tramo de páginas consecutivas, para el resumen.
+    def paginas_como_pdf(self, numeros: list[int]) -> bytes:
+        for n in numeros:
+            self._pagina(n)
+        with pymupdf.open() as nuevo:
+            for n in numeros:
+                nuevo.insert_pdf(self._doc, from_page=n - 1, to_page=n - 1)
+            return nuevo.tobytes(garbage=3, deflate=True)
+
+    # DD-009: líneas con el tamaño de letra de cada tramo, para la verificación de cifras.
+    def lineas(self, numero: int) -> list["Linea"]:
+        pagina = self._pagina(numero)
+        alto = pagina.rect.height or 1.0
+        salida = []
+        for b in pagina.get_text("dict", sort=True)["blocks"]:
+            for linea in b.get("lines", []):
+                tramos = tuple((s["text"], round(s["size"], 1)) for s in linea["spans"] if s["text"].strip())
+                if tramos:
+                    salida.append(Linea("".join(t for t, _ in tramos).strip(), tramos,
+                                        linea["bbox"][1] / alto, linea["bbox"][3] / alto))
+        return salida
 
     # FR-04-008: lo que se envía al modelo y al OCR por cada página escaneada.
     def pagina_como_imagen(self, numero: int, ppp: int | None = None) -> bytes:
