@@ -152,7 +152,7 @@ class LectorCifras:
         if desde_titulo:
             inicio = next((i for i, l in enumerate(lineas) if _mismo_titulo(l.texto, desde_titulo)), 0)
         if hasta_titulo:
-            fin = next((i for i, l in enumerate(lineas) if i > inicio and _mismo_titulo(l.texto, hasta_titulo)), fin)
+            fin = next((i for i, l in enumerate(lineas) if i >= (inicio + 1 if desde_titulo else 0) and _mismo_titulo(l.texto, hasta_titulo)), fin)
         return [RE_CITA.sub(" ", _sin_indices(l)) for l in lineas[inicio:fin] if not self._excluida(l)]
 
     def de_pagina(self, pagina: int) -> Counter:
@@ -166,3 +166,25 @@ class LectorCifras:
             texto += self.lineas_verificables(n, desde_titulo if n == pagina_ini else None,
                                               hasta_titulo if n == pagina_fin else None)
         return extraer("\n".join(texto))
+
+
+# FR-04-001/CA4, BR-003
+def cifras_sin_respaldo(texto: str, marca: str = "Descripción para voz:") -> list[str]:
+    """Cifras que la descripción resumida de una tabla menciona y que no están en esa tabla.
+
+    La tabla de una descripción es el bloque de líneas Markdown con `|` que la precede.
+    """
+    sin_respaldo: list[str] = []
+    tabla: list[str] = []
+    for linea in texto.splitlines():
+        if linea.lstrip().startswith("|"):
+            tabla.append(linea)
+        elif linea.strip().startswith(marca):
+            if tabla:
+                en_tabla = extraer("\n".join(tabla))
+                titulo = extraer(linea.split(".")[0]) if re.match(rf"{re.escape(marca)}\s*(Tabla|Table)\s", linea.strip()) else Counter()
+                sin_respaldo += [c for c in extraer(linea) if c not in en_tabla and c not in titulo and c not in sin_respaldo]
+            tabla = []
+        elif linea.strip() and not linea.strip().startswith(("**", "*", "Tabla", "Table")):
+            tabla = [] if not linea.lstrip().startswith("|") and tabla and not linea.strip().startswith(marca) else tabla
+    return sin_respaldo

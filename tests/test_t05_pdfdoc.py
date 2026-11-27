@@ -180,8 +180,8 @@ def test_fr_03_001_ca1_cuatro_secciones_en_orden_sin_referencias_ni_apendice(tmp
     assert [s.titulo for s in d.secciones] == ["Abstract", "1 Introduction", "2 Method", "3 Results"]
     assert d.metodo == "encabezados"
     assert d.corte == (3, "References")
-    assert d.paginas_cuerpo == (1, 2, 3), "la página donde empiezan las referencias aún trae cuerpo"
-    assert [(s.pagina_ini, s.pagina_fin) for s in d.secciones] == [(1, 1), (1, 2), (2, 2), (2, 3)]
+    assert d.paginas_cuerpo == (1, 2), "las referencias abren la página 3: no trae cuerpo"
+    assert [(s.pagina_ini, s.pagina_fin) for s in d.secciones] == [(1, 1), (1, 1), (2, 2), (2, 2)]
 
 
 def test_fr_03_001_ca1_con_el_indice_del_pdf(tmp_path):
@@ -190,7 +190,7 @@ def test_fr_03_001_ca1_con_el_indice_del_pdf(tmp_path):
         d = doc.dividir()
     assert d.metodo == "indice"
     assert [s.titulo for s in d.secciones] == ["Abstract", "1 Introduction", "2 Method", "3 Results"]
-    assert d.paginas_cuerpo == (1, 2, 3, 4, 5)
+    assert d.paginas_cuerpo == (1, 2, 3, 4), "las referencias abren la página 5: no trae cuerpo"
 
 
 def test_fr_03_001_ca1_encabezados_en_mayusculas_con_romanos(tmp_path):
@@ -236,8 +236,8 @@ def test_br_007_sin_otros_encabezados_las_referencias_tambien_quedan_fuera(tmp_p
     with DocumentoPdf(tmp_path / "refs.pdf") as d:
         division = d.dividir()
     assert division.metodo == "grupos" and division.corte == (5, "References")
-    assert division.paginas_cuerpo == (1, 2, 3, 4, 5)
-    assert [(s.pagina_ini, s.pagina_fin) for s in division.secciones] == [(1, 3), (4, 5)]
+    assert division.paginas_cuerpo == (1, 2, 3, 4)
+    assert [(s.pagina_ini, s.pagina_fin) for s in division.secciones] == [(1, 3), (4, 4)]
 
 
 def test_br_007_un_apendice_antes_de_las_referencias_tambien_corta(tmp_path):

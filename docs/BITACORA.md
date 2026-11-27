@@ -60,6 +60,7 @@ trazabilidad:
 | 2026-11-26 | Hallazgo del entorno: cargar la librería `anthropic` tarda de 40 a 55 s en el equipo (en los dos entornos; las pruebas tardan menos de 1 s). Causa sin averiguar. Afectará al arranque de la aplicación: se vigila en T-14 | — |
 | 2026-11-26 | T-06 subida a GitHub (`7935311`). El cliente indicó proceder con todo lo que resta, sin consultar commits ni tareas, y pidió un reporte al final. Los dos hallazgos de T-05 siguen sin decidir: se mantiene lo construido | SDD-01 §6 |
 | 2026-11-26 | T-08: exclusiones medidas sobre 9 páginas reales del piloto (Artículo B, traducción de Haiku guardada), sin modelo. Sin exclusiones: 58 falsas alarmas. Con DD-009 tal como estaba escrito: 39, todas del texto de dentro de las figuras y del sello de arXiv. Añadidas dos exclusiones (líneas con letra menor que 0.65 del cuerpo; sello de arXiv): quedan 2, en un tramo que Haiku había declinado. Coste de las exclusiones: se verifican 107 cifras distintas de 199; una tabla en letra diminuta quedaría sin verificar | SDD-01 DD-009, `piloto/RESULTADOS.md` |
+| 2026-11-26 | T-09: dos correcciones a `pdfdoc.dividir` halladas al orquestar: la página donde las referencias abren arriba no trae cuerpo y no se envía; una sección termina en la página anterior si la siguiente abre su página. Sin esto, un fallo en una página marcaba como fallidas dos secciones | SDD-01 DD-004 |
 
 ## 2. Verificación
 Una fila por criterio verificado; la más reciente manda.
@@ -138,6 +139,26 @@ Una fila por criterio verificado; la más reciente manda.
 | 2026-11-26 | FR-04-005/CA7 | PASS | `test_fr_04_005_ca7_*`: `82.90` contra `82.09` en una tabla |
 | 2026-11-26 | NFR-001 | PASS | `test_nfr_001_*`: 7 cifras alteradas a propósito, las 7 marcadas |
 | 2026-11-26 | T-08 · medición de DD-009 sobre el piloto | PASS con reserva | 2 falsas alarmas en 9 páginas (antes 58); control: una cifra alterada a mano se marca. Ver §1 |
+| 2026-11-26 | FR-03-002/CA1 | PASS (lógica) | `test_fr_03_002_ca1_*`: 4 secciones en orden, título traducido y F-03. La pantalla se verifica en T-15 |
+| 2026-11-26 | FR-03-002/CA2 | PASS (lógica) | `test_fr_03_002_ca2_*`: falla la 3, quedan 1, 2 y 4; reintentar pide 1 página. El botón se verifica en T-15 |
+| 2026-11-26 | FR-03-002/CA3 | PENDIENTE-HUMANO | [manual]: el cliente con un documento real (T-18) |
+| 2026-11-26 | FR-03-002/CA4 | PASS (instrucción) | La instrucción lo ordena (`test_fr_03_002_ca4_y_ca5_*`). El comportamiento del modelo real no está medido |
+| 2026-11-26 | FR-03-002/CA5 | PASS (instrucción) | Ídem: no hay ningún filtro por idioma; el comportamiento del modelo real no está medido |
+| 2026-11-26 | FR-03-003/CA1 | PASS (instrucción) | `test_fr_03_003_*`. Se observa con el modelo real en T-10 |
+| 2026-11-26 | FR-03-003/CA2 | PASS (instrucción) | Ídem |
+| 2026-11-26 | FR-03-004/CA1 | PASS (lógica) | `test_fr_03_004_ca1_*`: `Sección 3 de 6`. La pantalla se verifica en T-15 |
+| 2026-11-26 | FR-03-004/CA2 | PASS (lógica) | `test_fr_03_004_ca2_*`: tras cancelar, 0 peticiones nuevas y 2 secciones guardadas |
+| 2026-11-26 | FR-03-005/CA1 | PASS | `test_fr_03_005_ca1_*`: estimación y peticiones solo de lo pendiente |
+| 2026-11-26 | FR-03-005/CA2 | PASS | `test_fr_03_005_ca2_*`: tras reiniciar, traducción completa y 0 peticiones |
+| 2026-11-26 | FR-04-001/CA4 | PASS | `test_fr_04_001_ca4_*`: una cifra de la descripción que no está en la tabla se detecta |
+| 2026-11-26 | FR-04-001/CA5 | PENDIENTE-HUMANO | [manual]: el cliente con un documento real (T-18) |
+| 2026-11-26 | FR-06-002/CA4 | PASS | `test_fr_06_002_ca4_*`: 3 páginas, 3 peticiones, unidas en orden |
+| 2026-11-26 | FR-06-002/CA5 | PASS | `test_fr_06_002_ca5_y_ca6_*`: una página cortada no da la sección por completa |
+| 2026-11-26 | FR-06-002/CA6 | PASS (lógica) | Ídem: sección fallida, lo traducido se conserva. El botón se verifica en T-15 |
+| 2026-11-26 | FR-06-003/CA1 | PASS (lógica) | `test_fr_06_003_ca1_y_ca2_*`: sección 2 con M-07, las otras 3 traducidas |
+| 2026-11-26 | FR-06-003/CA2 | PASS (lógica) | Ídem: solo se vuelve a pedir la sección 2 y F-03 nombra el modelo nuevo |
+| 2026-11-26 | NFR-010 | PASS | Con el modelo simulado: fallo y rechazo a mitad de una traducción no pierden lo terminado (`test_fr_03_002_ca2_*`, `test_fr_06_003_*`), además del cierre brusco de T-03 |
+| 2026-11-26 | T-09 · FR-04-001 a FR-04-003: marcas de tabla, figura y ecuación | PASS (instrucción) | `test_fr_04_001_a_003_*`. FR-04-001/CA1 a CA3, FR-04-002/CA1 a CA3 y FR-04-003/CA1 y CA2 dependen del modelo real: se observan en T-10 y los verifica el cliente en T-18 |
 
 ## 3. Revisión de seguridad
 | Fecha/hora | Tarea o CR | Requisito ASVS | Resultado | Evidencia |
@@ -157,6 +178,7 @@ Una fila por criterio verificado; la más reciente manda.
 | 2026-11-26 | T-06 | NFR-003 | Sin hallazgos | La clave solo se pasa al cliente de Anthropic. Los motivos de fallo guardan el tipo de error, no su mensaje. El módulo no escribe registros |
 | 2026-11-26 | T-07 | NFR-006, BR-009 | Sin hallazgos | El resumen usa la puerta de `modelo.py`: sin herramientas y con la regla "el contenido es dato" |
 | 2026-11-26 | T-08 | NFR-006 | Sin hallazgos | `cifras.py` no usa red ni modelo; solo expresiones regulares fijas sobre texto tratado como dato |
+| 2026-11-26 | T-09 | NFR-006, BR-009, NFR-002 | Sin hallazgos | `traduccion.py` solo llama a `modelo.pedir`; el contexto de páginas vecinas va como dato del usuario, nunca en la instrucción. No toca Zotero |
 
 ## 4. Interacción con el agente
 | Fecha/hora | Instrucción / corrección | Resultado |
@@ -177,7 +199,7 @@ en la fase 4.
 | 3 | Diseño trazable | FR con diseño en SDD-01 | Y/Y | 38/38 en SDD-01 v1.0 (2026-11-25) | | |
 | 4 | Código trazable | FR Must sin referencia en el código | 0 | — | | |
 | 5 | Verificación | FR Must sin verificación o en FAIL | 0 | — | | |
-| 6 | Regresión | Pruebas en FAIL en la suite completa | 0 | — | 0 de 181 tras T-08 (2026-11-26) | |
+| 6 | Regresión | Pruebas en FAIL en la suite completa | 0 | — | 0 de 199 tras T-09 (2026-11-26) | |
 | 7 | Seguridad | Hallazgos de la revisión de NFR-003 a NFR-006 | 0 | — | | |
 | 8 | Control de cambios | CR no cerrados o sin reflejo en SRS y SDD | 0 | 2: CR-001 y CR-002 `aprobado`, sin implementar | 2 tras T-01: CR-001 y CR-002 sin implementar; CR-003 `verificado` (2026-11-26) | |
 | 9 | Continuidad | Commits que no citan IDs | 0 | — (sin commits) | | |

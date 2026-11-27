@@ -35,6 +35,7 @@ RE_CONOCIDOS = re.compile(
 RE_NUMERADO = re.compile(r"^(\d{1,2}|[IVX]{1,5})\.?\s+(\S.*)$")
 RE_NUMERACION = re.compile(r"^((\d{1,2}|[IVX]{1,5})\.?|[A-Z]\.)\s+")
 MAX_CARACTERES_ENCABEZADO = 70
+MIN_PALABRAS_DE_CUERPO = 20     # menos que esto antes de las referencias no es cuerpo que traducir
 # Un encabezado en mayúsculas seguido de la letra capitular del párrafo: "I. INTRODUCTION T".
 RE_CAPITULAR = re.compile(r"(?<=[A-Z]{3})\s+[A-Z]$")
 # El título de una sección empieza por una palabra, no por una fórmula como "R(D), (26)".
@@ -243,6 +244,8 @@ class DocumentoPdf:
         if corte is None and metodo == "indice":       # un índice puede no listar las referencias
             corte = next(((p, t) for p, t in self._encabezados_por_formato() if _cierra_el_cuerpo(t)), None)
         ultima = corte[0] if corte else self.num_paginas
+        if corte and ultima > 1 and self._palabras_antes_de(*corte) < MIN_PALABRAS_DE_CUERPO:
+            ultima -= 1                                 # las referencias abren la página: no trae cuerpo
         if corte in encabezados:
             cuerpo = encabezados[:encabezados.index(corte)]
         else:
@@ -252,6 +255,9 @@ class DocumentoPdf:
             secciones = []
             for i, (pagina, titulo) in enumerate(cuerpo):
                 fin = cuerpo[i + 1][0] if i + 1 < len(cuerpo) else ultima
+                # Si la sección siguiente abre su página, esta termina en la página anterior.
+                if i + 1 < len(cuerpo) and fin > pagina and self._palabras_antes_de(*cuerpo[i + 1]) < MIN_PALABRAS_DE_CUERPO:
+                    fin -= 1
                 secciones.append(Seccion(titulo, 1 if i == 0 else pagina, max(fin, pagina)))
         else:
             metodo = "grupos"
@@ -259,6 +265,19 @@ class DocumentoPdf:
             secciones = [Seccion(_titulo_de_grupo(ini, min(ini + n - 1, ultima)), ini, min(ini + n - 1, ultima))
                          for ini in range(1, ultima + 1, n)]
         return Division(tuple(secciones), metodo, tuple(range(1, ultima + 1)), corte)
+
+    def _palabras_antes_de(self, numero: int, titulo: str) -> int:
+        """Palabras de la página que van antes de un encabezado (sin contar el margen superior)."""
+        palabras = 0
+        buscado = " ".join(titulo.split()).casefold()
+        alto = self._pagina(numero).rect.height or 1.0
+        for b in self.bloques(numero):
+            primera = RE_CAPITULAR.sub("", " ".join((b.primera_linea or b.texto).split())).casefold()
+            if primera == buscado or " ".join(b.texto.split()).casefold() == buscado:
+                return palabras
+            if b.y1 / alto > 0.08:
+                palabras += len(b.texto.split())
+        return palabras
 
     def _encabezados_del_indice(self) -> list[tuple[int, str]]:
         try:
