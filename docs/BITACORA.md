@@ -189,6 +189,13 @@ Una fila por criterio verificado; la más reciente manda.
 | 2026-11-26 | FR-04-001/CA2 | PASS (lógica) | `test_fr_04_001_ca2_*`: la voz dice la descripción y no recita la tabla. Que la descripción nombre el valor más alto depende del modelo (T-18) |
 | 2026-11-26 | FR-04-002/CA3 | PASS | `test_fr_04_002_ca3_*` |
 | 2026-11-26 | FR-04-003/CA1 | PASS (lógica) | `test_fr_04_003_ca1_*`: se dice la versión con palabras, no la notación |
+| 2026-11-26 | FR-07-004/CA2 | PASS (lógica) | `test_fr_07_004_ca2_*`: voz local y 0 peticiones a la voz en línea. El botón se verifica en T-16 |
+| 2026-11-26 | FR-07-004/CA3 | PASS (lógica) | `test_fr_07_004_ca3_*`: M-10 sin recurrir a la voz en línea |
+| 2026-11-26 | FR-05-006/CA1 | PASS (lógica) | `test_fr_05_006_ca1_*`: voz local y M-12 |
+| 2026-11-26 | FR-05-006/CA2 | PASS (lógica) | `test_fr_05_006_ca2_*`: M-10 |
+| 2026-11-26 | FR-05-007/CA1 | PASS (lógica) | `test_fr_05_007_ca1_*`: el mismo texto no se vuelve a sintetizar |
+| 2026-11-26 | FR-07-003/CA1 | PASS (lógica) | `test_fr_07_003_ca1_*`: solo voces `es-` |
+| 2026-11-26 | T-13 · BR-011 y NFR-011 (voz) | PASS | `test_br_011_y_nfr_011_*`: de un documento confidencial, 0 destinos en línea |
 
 ## 3. Revisión de seguridad
 | Fecha/hora | Tarea o CR | Requisito ASVS | Resultado | Evidencia |
@@ -212,6 +219,7 @@ Una fila por criterio verificado; la más reciente manda.
 | 2026-11-26 | T-10 | NFR-003 | Sin hallazgos | La clave se lee del archivo cifrado de PHDjournal en memoria; no se imprime, no se copia ni se guarda |
 | 2026-11-26 | T-11 | NFR-011 | Sin hallazgos | RapidOCR usa modelos incluidos en el paquete; prueba con la red cortada |
 | 2026-11-26 | T-12 | NFR-006 | Sin hallazgos | `voz_texto.py` solo aplica expresiones regulares fijas; el texto es dato |
+| 2026-11-26 | T-13 | NFR-011, BR-011, NFR-003 | Sin hallazgos | Con la marca de confidencial la voz en línea ni se intenta, y su audio no reutiliza el de la voz en línea. El módulo no registra el texto |
 
 ## 4. Interacción con el agente
 | Fecha/hora | Instrucción / corrección | Resultado |
@@ -232,7 +240,7 @@ en la fase 4.
 | 3 | Diseño trazable | FR con diseño en SDD-01 | Y/Y | 38/38 en SDD-01 v1.0 (2026-11-25) | | |
 | 4 | Código trazable | FR Must sin referencia en el código | 0 | — | | |
 | 5 | Verificación | FR Must sin verificación o en FAIL | 0 | — | | |
-| 6 | Regresión | Pruebas en FAIL en la suite completa | 0 | — | 0 de 235 tras T-12 (2026-11-26) | |
+| 6 | Regresión | Pruebas en FAIL en la suite completa | 0 | — | 0 de 248 tras T-13 (2026-11-26) | |
 | 7 | Seguridad | Hallazgos de la revisión de NFR-003 a NFR-006 | 0 | — | | |
 | 8 | Control de cambios | CR no cerrados o sin reflejo en SRS y SDD | 0 | 2: CR-001 y CR-002 `aprobado`, sin implementar | 2 tras T-01: CR-001 y CR-002 sin implementar; CR-003 `verificado` (2026-11-26) | |
 | 9 | Continuidad | Commits que no citan IDs | 0 | — (sin commits) | | |
