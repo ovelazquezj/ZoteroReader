@@ -1,17 +1,27 @@
-"""Punto de entrada: `python -m zoteroreader`.
-
-La pantalla se construye en T-14 (SDD-01 §6). Hasta entonces solo informa la versión.
-"""
+"""Punto de entrada: `python -m zoteroreader`."""
 import sys
 
-from zoteroreader import __version__
 
-
-# SDD-01 §1 (T-01: esqueleto)
+# SDD-01 §1
 def main() -> int:
-    sys.stdout.reconfigure(encoding="utf-8")
-    print(f"ZoteroReader {__version__}. La pantalla todavía no está construida (SDD-01 §6, T-14).")
-    return 0
+    from PySide6.QtWidgets import QApplication
+
+    from zoteroreader.almacen import Almacen
+    from zoteroreader.config import Preferencias
+    from zoteroreader.ocr import LectorOcr
+    from zoteroreader.ui.sesion import Sesion
+    from zoteroreader.ui.ventana import Ventana
+    from zoteroreader.zotero_local import ZoteroLocal
+
+    aplicacion = QApplication(sys.argv)
+    aplicacion.setApplicationName("ZoteroReader")
+    ocr = LectorOcr()
+    with Almacen() as almacen:
+        sesion = Sesion(Preferencias.cargar(), almacen, ZoteroLocal(), leer_ocr=ocr.leer_pagina)
+        ventana = Ventana(sesion)
+        ventana.show()
+        ventana.conectar()
+        return aplicacion.exec()
 
 
 if __name__ == "__main__":

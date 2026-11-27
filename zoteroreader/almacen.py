@@ -217,7 +217,7 @@ class Almacen:
     # ------------------------------------------------------------------ resumen
     # FR-02-002
     def guardar_resumen(self, huella: str, *, texto: str, modelo: str, tokens_entrada: int = 0,
-                        tokens_salida: int = 0, usd: float | None = None) -> None:
+                        tokens_salida: int = 0, usd: float | None = None, palabras: int | None = None) -> None:
         """Guarda el resumen; si ya había uno, lo sustituye (FR-02-002/CA2)."""
         self._escribir(
             """INSERT INTO resumen (huella, texto, palabras, modelo, tokens_entrada, tokens_salida, usd, fecha)
@@ -225,7 +225,7 @@ class Almacen:
                ON CONFLICT(huella) DO UPDATE SET texto = excluded.texto, palabras = excluded.palabras,
                    modelo = excluded.modelo, tokens_entrada = excluded.tokens_entrada,
                    tokens_salida = excluded.tokens_salida, usd = excluded.usd, fecha = excluded.fecha""",
-            (huella, texto, len(texto.split()), modelo, tokens_entrada, tokens_salida, usd, _ahora()))
+            (huella, texto, len(texto.split()) if palabras is None else palabras, modelo, tokens_entrada, tokens_salida, usd, _ahora()))
 
     def resumen(self, huella: str) -> dict | None:
         filas = self._leer("SELECT * FROM resumen WHERE huella = ?", (huella,))
@@ -244,3 +244,41 @@ class Almacen:
 
     def operaciones(self, huella: str) -> list[dict]:
         return self._leer("SELECT * FROM operacion WHERE huella = ? ORDER BY id", (huella,))
+
+    # ------------------------------------------------------------------ estado para la lista
+    # FR-06-005, FR-07-004/CA4: sin abrir ningún PDF.
+    def estado_por_item(self, biblioteca: str, clave_item: str) -> dict:
+        """Lo guardado del PDF más reciente de un documento de Zotero.
+
+        Devuelve `{"huella", "confidencial", "resumen", "secciones", "secciones_listas"}`; con
+        `huella` vacía si nunca se eligió.
+        """
+        vacio = {"huella": "", "confidencial": False, "resumen": False, "secciones": 0, "secciones_listas": 0}
+        if not clave_item:
+            return vacio
+        filas = self._leer("SELECT huella, confidencial FROM documento WHERE biblioteca = ? AND clave_item = ? "
+                           "ORDER BY visto DESC, rowid DESC", (biblioteca, clave_item))
+        if not filas:
+            return vacio
+        huella = filas[0]["huella"]
+        secciones = self.secciones(huella)
+        return {"huella": huella, "confidencial": any(f["confidencial"] for f in filas),
+                "resumen": self.resumen(huella) is not None, "secciones": len(secciones),
+                "secciones_listas": sum(s["estado"] in (LISTA, MARCADA) for s in secciones)}
+
+    # FR-06-004: lo gastado de verdad en un documento.
+    def consumo(self, huella: str) -> dict:
+        paginas = self._leer("SELECT COALESCE(SUM(tokens_entrada), 0) e, COALESCE(SUM(tokens_salida), 0) s, "
+                             "COALESCE(SUM(usd), 0) u FROM pagina WHERE huella = ?", (huella,))[0]
+        resumen = self.resumen(huella) or {"tokens_entrada": 0, "tokens_salida": 0, "usd": 0}
+        estimado = self._leer("SELECT COALESCE(SUM(estimado_usd), 0) e FROM operacion WHERE huella = ?", (huella,))[0]["e"]
+        return {"tokens_entrada": paginas["e"] + resumen["tokens_entrada"], "tokens_salida": paginas["s"] + resumen["tokens_salida"],
+                "usd": paginas["u"] + (resumen["usd"] or 0), "estimado_usd": estimado}
+
+    # ------------------------------------------------------------------ notas en Zotero
+    # FR-02-003/CA3
+    def registrar_nota(self, huella: str, clave_nota: str) -> None:
+        self._escribir("INSERT INTO nota_zotero (huella, clave_nota, fecha) VALUES (?, ?, ?)", (huella, clave_nota, _ahora()))
+
+    def notas(self, huella: str) -> list[dict]:
+        return self._leer("SELECT * FROM nota_zotero WHERE huella = ? ORDER BY rowid", (huella,))

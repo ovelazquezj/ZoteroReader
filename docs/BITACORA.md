@@ -63,6 +63,9 @@ trazabilidad:
 | 2026-11-26 | T-09: dos correcciones a `pdfdoc.dividir` halladas al orquestar: la página donde las referencias abren arriba no trae cuerpo y no se envía; una sección termina en la página anterior si la siguiente abre su página. Sin esto, un fallo en una página marcaba como fallidas dos secciones | SDD-01 DD-004 |
 | 2026-11-26 | **T-10, medición real con gasto** (0.0986 USD de un tope de 0.50; clave de PHDjournal, leída sin copiar). 26 páginas de 2 artículos con Haiku 5.5, de página en página: 26 de 26 hechas, 0 rechazos, 0 cortes (en el piloto, con 3 páginas por petición, hubo 3 rechazos). DD-008 falló (5 de 24 límites con la frase a medias) y DD-009 dio falsas alarmas: se abrió CR-004, `propuesto`, y el código ya lo aplica por la instrucción del cliente de seguir sin consultas | CR-004, `piloto/medicion_t10.py` |
 | 2026-11-26 | T-10: la estimación local se desvía: Artículo B estimado 0.034 y real 0.044 USD (+30 %); Artículo D estimado 0.054 y real 0.037 (−32 %). No se recalibró CONFIG: son 2 documentos | SDD-01 §4, DD-007 |
+| 2026-11-26 | T-14 a T-17 (pantalla) construidas juntas: `ui/sesion.py` (reglas de pantalla, sin Qt), `ui/lectura.py` (máquina de estados de la voz, sin Qt), `ui/ventana.py`, `ui/dialogos.py`, `ui/hilos.py`. Un solo commit para las cuatro tareas porque comparten archivos. Prueba de humo contra el Zotero real, solo lectura: 2 bibliotecas, `Muestra` con 11 filas, ficha de un documento de 11 páginas, botones correctos, M-06 sin clave; arranque en 1.7 s | SDD-01 §6, DD-012 |
+| 2026-11-26 | Hallazgo de la prueba NFR-005: una etiqueta fija de la ventana no estaba forzada a texto plano. Corregida; la prueba recorre todas las etiquetas | NFR-005 |
+| 2026-11-26 | La lentitud al cargar la librería `anthropic` (40 a 55 s) anotada en T-06 no se repitió: la ventana arranca en 1.7 s | — |
 
 ## 2. Verificación
 Una fila por criterio verificado; la más reciente manda.
@@ -196,6 +199,59 @@ Una fila por criterio verificado; la más reciente manda.
 | 2026-11-26 | FR-05-007/CA1 | PASS (lógica) | `test_fr_05_007_ca1_*`: el mismo texto no se vuelve a sintetizar |
 | 2026-11-26 | FR-07-003/CA1 | PASS (lógica) | `test_fr_07_003_ca1_*`: solo voces `es-` |
 | 2026-11-26 | T-13 · BR-011 y NFR-011 (voz) | PASS | `test_br_011_y_nfr_011_*`: de un documento confidencial, 0 destinos en línea |
+| 2026-11-26 | FR-01-001/CA1 | PASS | `test_fr_01_001_ca1_y_ca6_*` (pantalla, Zotero simulado) y prueba de humo con el Zotero real |
+| 2026-11-26 | FR-01-001/CA2 | PASS (lógica) · PENDIENTE-HUMANO | Lanzar Zotero de verdad estando cerrado lo verifica el cliente (T-18) |
+| 2026-11-26 | FR-01-001/CA3 | PASS | `test_fr_01_001_ca3_ca4_y_ca5_*`: M-02 y árbol vacío |
+| 2026-11-26 | FR-01-001/CA4 | PASS | Ídem: "Reintentar" llena el árbol sin reiniciar |
+| 2026-11-26 | FR-01-001/CA5 | PASS | Ídem: M-01, árbol vacío y botón "Reintentar" |
+| 2026-11-26 | FR-01-001/CA6 | PASS | `test_fr_01_001_ca1_y_ca6_*` y prueba de humo: "Mi biblioteca" y `GrupoEjemplo` como raíces |
+| 2026-11-26 | FR-01-002/CA1 | PASS | `test_fr_01_002_la_lista_*`: columnas y marca de PDF |
+| 2026-11-26 | FR-01-002/CA2 | PASS | `test_fr_01_002_ca2_*`: M-11 |
+| 2026-11-26 | FR-01-002/CA3 | PASS | Lógica en T-04; la lista usa la misma fuente |
+| 2026-11-26 | FR-01-002/CA4 | PASS | Lógica en T-04; la casilla cambia `incluir_subcolecciones` y vuelve a listar. Con el Zotero real: 0 y 11 |
+| 2026-11-26 | FR-01-002/CA5 | PASS | `test_fr_01_002_la_lista_*`: la casilla empieza sin marcar |
+| 2026-11-26 | FR-01-003/CA1 | PASS | `test_fr_01_003_ca1_*` (sesión y pantalla) |
+| 2026-11-26 | FR-01-003/CA2 | PASS | `test_fr_01_003_ca1_y_ca2_*`: M-03 y botones deshabilitados |
+| 2026-11-26 | FR-01-003/CA3 | PASS | `test_fr_01_003_ca3_*` (sesión: cancela y conserva; pantalla: pide confirmación) |
+| 2026-11-26 | FR-01-003/CA4 | PASS | `test_fr_01_003_ca4_*`: primer PDF, cambio y lo guardado de cada uno |
+| 2026-11-26 | FR-01-004/CA1 | PASS | `test_fr_01_003_ca1_y_ca2_*`: sin mensaje y operaciones habilitadas |
+| 2026-11-26 | FR-01-004/CA2 | PASS | `test_fr_01_004_ca2_*`: M-04 y operaciones habilitadas (criterio por página, ver hallazgo de T-05) |
+| 2026-11-26 | FR-01-004/CA3 | PASS | `test_fr_01_004_ca3_*`: M-05 y operaciones deshabilitadas |
+| 2026-11-26 | NFR-005 | PASS | `test_nfr_005_*` (2 pruebas): un título `<b>x</b><script>` se muestra literal en ficha, lista, contenido y diálogos |
+| 2026-11-26 | FR-02-001/CA1 | PASS | `test_fr_02_001_ca1_*` (sesión y pantalla) |
+| 2026-11-26 | FR-02-001/CA2 | PASS | `test_fr_02_001_ca2_*` (sesión y pantalla): M-06 y 0 peticiones |
+| 2026-11-26 | FR-02-001/CA4 | PASS | `test_fr_02_001_ca4_*`: `RESUMEN (520 palabras)`; con 440, sin número |
+| 2026-11-26 | FR-02-002/CA1 | PASS | `test_fr_02_002_ca1_*`: tras reiniciar, resumen con F-03 y 0 peticiones |
+| 2026-11-26 | FR-02-002/CA2 | PASS | `test_fr_02_002_ca2_*` y `test_fr_02_001_ca1_y_fr_02_002_ca2_*` |
+| 2026-11-26 | FR-03-002/CA1 | PASS | `test_fr_03_002_ca1_*` y `test_fr_03_002_y_fr_03_004_*` |
+| 2026-11-26 | FR-03-002/CA2 | PASS | `test_fr_03_002_ca2_*` (sesión y pantalla): M-08 y "Reintentar esta sección" |
+| 2026-11-26 | FR-03-004/CA1 | PASS | Avisos `Sección K de N` en pantalla durante la traducción |
+| 2026-11-26 | FR-03-004/CA2 | PASS | Lógica en T-09; el botón "Cancelar" llama a `sesion.cancelar` y solo está activo durante una traducción |
+| 2026-11-26 | FR-06-001/CA1 | PASS | `test_fr_06_001_ca1_y_ca2_*` (sesión y pantalla): F-01 con "Confirmar" y "Cancelar" |
+| 2026-11-26 | FR-06-001/CA2 | PASS | Ídem: al cancelar, 0 peticiones y nada guardado |
+| 2026-11-26 | FR-06-002/CA6 | PASS | `test_fr_03_002_ca2_y_fr_06_002_ca6_*`: sección fallida con "Reintentar esta sección" |
+| 2026-11-26 | FR-06-003/CA1 | PASS | `test_fr_06_003_ca1_y_ca2_*` y pantalla: M-07 con "Reintentar con otro modelo" |
+| 2026-11-26 | FR-06-003/CA2 | PASS | Ídem: solo la sección 2, F-03 con el modelo nuevo |
+| 2026-11-26 | FR-06-003/CA3 | PASS | Lógica en T-06; la sección queda rechazada con M-07 y su botón |
+| 2026-11-26 | FR-04-006/CA1 | PASS | `test_fr_04_006_ca1_*` y pantalla: M-09 con número y lista |
+| 2026-11-26 | FR-05-001/CA1 | PENDIENTE-HUMANO | [manual]: oír el resumen completo (T-18) |
+| 2026-11-26 | FR-05-001/CA2 | PASS | `test_fr_05_001_ca2_*` y pantalla |
+| 2026-11-26 | FR-05-002/CA1 | PASS (lógica) · PENDIENTE-HUMANO | Orden y títulos verificados; oírlo lo verifica el cliente (T-18) |
+| 2026-11-26 | FR-05-002/CA3 | PASS | `test_fr_05_002_ca3_*` y pantalla |
+| 2026-11-26 | FR-05-003/CA1 | PASS (lógica) · PENDIENTE-HUMANO | `test_fr_05_003_ca1_*` con salida simulada; con el reproductor real lo verifica el cliente |
+| 2026-11-26 | FR-05-003/CA2 | PASS (lógica) · PENDIENTE-HUMANO | `test_fr_05_003_ca2_*`; el "menos de 1 segundo" con audio real lo verifica el cliente |
+| 2026-11-26 | FR-04-006/CA2 | PASS (lógica) · PENDIENTE-HUMANO | `test_fr_04_006_ca2_*`: el aviso va en el texto que se sintetiza; oírlo lo verifica el cliente |
+| 2026-11-26 | FR-07-001/CA1 | PASS (simulado) · PENDIENTE-HUMANO | `test_fr_07_001_ca1_a_ca3_*`; con una clave real lo verifica el cliente (T-18) |
+| 2026-11-26 | FR-07-001/CA2 | PASS | Ídem: rechazada, no se guarda |
+| 2026-11-26 | FR-07-001/CA3 | PASS | Ídem: el campo nunca carga la clave |
+| 2026-11-26 | FR-07-002/CA1 | PASS | `test_fr_07_002_ca1_*` |
+| 2026-11-26 | FR-07-002/CA2 | PASS | `test_fr_07_002_ca2_*`: F-01 y F-03 con el modelo nuevo |
+| 2026-11-26 | FR-07-004/CA1 | PASS | `test_fr_07_004_ca1_*` (sesión y diálogo): M-14 antes de F-01; cancelar, 0 peticiones |
+| 2026-11-26 | FR-07-004/CA2 | PASS | `test_fr_07_004_ca2_y_ca3_*` |
+| 2026-11-26 | FR-07-004/CA3 | PASS | Ídem |
+| 2026-11-26 | FR-07-004/CA4 | PASS | `test_fr_07_004_ca4_*` (sesión y pantalla) |
+| 2026-11-26 | FR-07-004/CA5 | PASS | `test_fr_07_004_ca5_*` |
+| 2026-11-26 | FR-07-004/CA6 | PASS | `test_fr_07_004_ca6_*`: 0 escrituras en Zotero |
 
 ## 3. Revisión de seguridad
 | Fecha/hora | Tarea o CR | Requisito ASVS | Resultado | Evidencia |
@@ -220,6 +276,9 @@ Una fila por criterio verificado; la más reciente manda.
 | 2026-11-26 | T-11 | NFR-011 | Sin hallazgos | RapidOCR usa modelos incluidos en el paquete; prueba con la red cortada |
 | 2026-11-26 | T-12 | NFR-006 | Sin hallazgos | `voz_texto.py` solo aplica expresiones regulares fijas; el texto es dato |
 | 2026-11-26 | T-13 | NFR-011, BR-011, NFR-003 | Sin hallazgos | Con la marca de confidencial la voz en línea ni se intenta, y su audio no reutiliza el de la voz en línea. El módulo no registra el texto |
+| 2026-11-26 | T-14 a T-17 | NFR-005 (ASVS 1.2.1) | Sin hallazgos tras 1 corrección | Todas las etiquetas y diálogos en texto plano; el contenido en `QPlainTextEdit`. Ver §1 |
+| 2026-11-26 | T-14 a T-17 | NFR-003 | Sin hallazgos | El campo de la clave nunca se rellena con la clave guardada; un error inesperado enseña solo su tipo, no su mensaje |
+| 2026-11-26 | T-14 a T-17 | NFR-002, NFR-006 | Sin hallazgos | La pantalla solo usa `zotero_local` (GET) y `modelo.pedir`; la prueba permanente de NFR-006 cubre `ui/` |
 
 ## 4. Interacción con el agente
 | Fecha/hora | Instrucción / corrección | Resultado |
@@ -240,7 +299,7 @@ en la fase 4.
 | 3 | Diseño trazable | FR con diseño en SDD-01 | Y/Y | 38/38 en SDD-01 v1.0 (2026-11-25) | | |
 | 4 | Código trazable | FR Must sin referencia en el código | 0 | — | | |
 | 5 | Verificación | FR Must sin verificación o en FAIL | 0 | — | | |
-| 6 | Regresión | Pruebas en FAIL en la suite completa | 0 | — | 0 de 248 tras T-13 (2026-11-26) | |
+| 6 | Regresión | Pruebas en FAIL en la suite completa | 0 | — | 0 de 304 tras T-17 (2026-11-26) | |
 | 7 | Seguridad | Hallazgos de la revisión de NFR-003 a NFR-006 | 0 | — | | |
 | 8 | Control de cambios | CR no cerrados o sin reflejo en SRS y SDD | 0 | 2: CR-001 y CR-002 `aprobado`, sin implementar | 2 tras T-01: CR-001 y CR-002 sin implementar; CR-003 `verificado` (2026-11-26) | |
 | 9 | Continuidad | Commits que no citan IDs | 0 | — (sin commits) | | |
