@@ -73,6 +73,9 @@ trazabilidad:
 | 2026-11-26 | La BITACORA pasa de 150 líneas: queda por resumir y archivar | STD-00 |
 | 2026-11-26 | Hallazgo del cliente en su prueba manual: tras resumir y escuchar el primer documento, "dejó de funcionar". Causa: al pulsar "Guardar como nota en Zotero", la ventana deshabilitaba todas las operaciones mientras Zotero esperaba el permiso en su ventana "Local API Authorization" (hasta 5 minutos). Corregido: la nota ya no bloquea nada más, la espera baja a 2 minutos y el aviso nombra la ventana de Zotero. La librería del modelo pasa a cargarse al usarla | FR-02-003, DD-012 |
 | 2026-11-26 | Segundo hallazgo del cliente en su prueba manual: "sigue sin abrir ningún otro documento". La base mostró que los documentos sí se abrían; una captura de su ventana mostró que la zona del lector no cabía en su pantalla: botones y avisos quedaban cortados a la derecha. Corregido: como mucho 4 botones por fila, avisos en su propia línea, ventana maximizada al abrir. De paso: los documentos se abren de uno en uno y se muestra el último elegido; la estimación se prepara fuera del hilo de la pantalla; un aviso de fallo ya no se borra al refrescar la ficha | NFR-012, DD-012 |
+| 2026-11-26 | 2026-11-27. El cliente confirmó que el programa ya funciona y pidió prepararlo para el registro ante INDAUTOR como programa de cómputo, con un ejecutable para Windows y otro para Linux. Se abrió CR-006: plataforma (NFR-012), secretos fuera de Windows (NFR-003), carpeta de datos del ejecutable y licencia. La licencia propuesta, GNU AGPL 3.0, está pendiente de su decisión: PyMuPDF es AGPL y VISION-00 decía MIT | CR-006, `registro/` |
+| 2026-11-26 | 2026-11-27. Expediente de registro en `registro/`, con el mismo esquema que un registro anterior del autor: descripción, descripción breve, ejemplar en PDF con índice de huellas y código numerado, dictamen de licencias y titularidad, borrador de nota de autoría y carpeta de entrega fuera de git. La herramienta del ejemplar se adaptó de la del propio cliente | `registro/LEEME.md` |
+| 2026-11-26 | 2026-11-27. Ejecutables generados y validados con `ZoteroReader --autoprueba` (9 comprobaciones, sin ventanas ni red). Windows: `ZoteroReader.exe`, 231 MB, abre la ventana en unos 16 s. Linux: `ZoteroReader`, 293 MB, compilado en un contenedor Debian 11. La autoprueba encontró dos defectos del primer `.exe` (OCR incompleto y 48 bibliotecas tomadas de otra instalación de Python) y uno del de Linux (faltaba `libnsl`); corregidos en `herramientas/empaquetar.py` | CR-006, NFR-012 |
 
 ## 2. Verificación
 Una fila por criterio verificado; la más reciente manda.
@@ -297,6 +300,7 @@ Una fila por criterio verificado; la más reciente manda.
 | 2026-11-26 | T-18 · suite completa y script de trazabilidad | PASS | 335 de 335 pruebas. Script: 0 hallazgos críticos; código de salida 0 |
 | 2026-11-26 | FR-02-003/CA1 | PASS (simulado) | Además: `test_fr_02_003_mientras_zotero_espera_el_permiso_*`: con el permiso pendiente se puede resumir otro documento, y la nota va al documento desde el que se pidió |
 | 2026-11-26 | NFR-012 | PENDIENTE-HUMANO | [manual]. Tras los hallazgos del cliente: `test_la_zona_del_lector_cabe_en_una_pantalla_pequena`, `test_con_varios_clics_seguidos_*`, `test_preparar_la_estimacion_no_ocupa_el_hilo_de_la_pantalla` |
+| 2026-11-26 | NFR-012 | PASS (automático) · PENDIENTE-HUMANO | Ejecutable de Windows: autoprueba 9 de 9 y ventana abierta. Ejecutable de Linux: autoprueba 9 de 9 en Ubuntu 20.04, 22.04 y 24.04, Debian 12, Fedora 41, AlmaLinux 9 y openSUSE Leap 15.6, con solo las bibliotecas gráficas del sistema añadidas (`herramientas/probar_linux.sh`). No funciona en AlmaLinux 8 (glibc 2.28) ni en Alpine. Falta el uso real en un escritorio Linux: no se probó con Zotero ni con pantalla |
 
 ## 3. Revisión de seguridad
 | Fecha/hora | Tarea o CR | Requisito ASVS | Resultado | Evidencia |
@@ -329,6 +333,7 @@ Una fila por criterio verificado; la más reciente manda.
 | 2026-11-26 | T-18 | NFR-005 (salida) | Sin hallazgos | Texto plano en toda la pantalla. La nota de Zotero es HTML: todo el texto del resumen va escapado (`test_fr_02_003_ca1_*`) |
 | 2026-11-26 | T-18 | NFR-006 (ejecución) | Sin hallazgos | La prueba permanente cubre los 17 módulos. El modelo nunca recibe herramientas |
 | 2026-11-26 | T-23 | NFR-002, BR-001 | Sin hallazgos en lo simulado | Una sola puerta de escritura (`_post`), usada por `autorizar` y `crear_nota_hija`; una prueba falla si aparece otra. Riesgo abierto: sin prueba real en la biblioteca de grupo |
+| 2026-11-26 | CR-006 | NFR-003 (secretos) | Sin hallazgos | Fuera de Windows la clave va al llavero del sistema y en `config.json` queda una referencia; sin llavero no se guarda (`tests/test_cr006_ejecutable.py`). La carpeta `registro/formatos/`, con datos personales, está fuera de git |
 
 ## 4. Interacción con el agente
 | Fecha/hora | Instrucción / corrección | Resultado |
