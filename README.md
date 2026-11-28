@@ -16,7 +16,7 @@ Autor: Omar Francisco Velázquez Juárez · Versión 1.0.0 · Licencia GNU AGPL 
 
 ## Requisitos
 
-- Windows 10 u 11, o Linux de 64 bits (x86-64) con glibc 2.31 o posterior y entorno gráfico.
+- Windows 10 u 11, o Linux de 64 bits (x86-64) con escritorio gráfico y glibc 2.31 o posterior: Ubuntu 20.04, Debian 11, Fedora 32, RHEL 9, openSUSE Leap 15.3 y posteriores, Arch y derivadas. No funciona en RHEL 8 ni anteriores, en Alpine (no usa glibc) ni en equipos ARM.
 - Zotero con la interfaz local activada (probado con Zotero 10.0.8): *Editar → Ajustes → Avanzado → Permitir que otras aplicaciones de este equipo se comuniquen con Zotero*.
 - Una clave de la API de Claude (Anthropic). El uso del modelo tiene coste; la voz en línea necesita conexión.
 - En Linux, para la voz local: `espeak` o `espeak-ng`. Para guardar la clave: un llavero del sistema (GNOME Keyring o KWallet); sin él, la clave se toma de la variable de entorno `ANTHROPIC_API_KEY`.
@@ -24,7 +24,7 @@ Autor: Omar Francisco Velázquez Juárez · Versión 1.0.0 · Licencia GNU AGPL 
 ## Usar el ejecutable
 
 - **Windows:** abrir `ZoteroReader.exe`. La primera vez tarda unos segundos en arrancar.
-- **Linux:** `chmod +x ZoteroReader && ./ZoteroReader`
+- **Linux:** `chmod +x ZoteroReader && ./ZoteroReader`. El ejecutable lleva dentro todo lo que necesita salvo las bibliotecas gráficas del sistema (OpenGL y X11), que cualquier escritorio ya tiene.
 
 En *Configuración* se captura la clave y se eligen el modelo y la voz. Los datos del usuario se guardan en `%LOCALAPPDATA%\ZoteroReader` (Windows) o en `~/.local/share/ZoteroReader` (Linux).
 
