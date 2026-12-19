@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "Si usas este programa, cítalo así. / If you use this software, please cite it as below."
+type: software
+title: "ZoteroReader: resumir, traducir al español y leer en voz alta documentos de Zotero, con verificación de cifras por código"
+abstract: >-
+  Listen to your Zotero library in Spanish: a desktop app for Windows and Linux that summarizes,
+  translates and reads research papers aloud with Claude AI, with OCR for scanned PDFs and
+  code-based verification of figures, tables and equations.
+authors:
+  - family-names: "Velazquez Juarez"
+    given-names: "Omar Francisco"
+    orcid: "https://orcid.org/0009-0000-0741-7237"
+repository-code: "https://github.com/ovelazquezj/ZoteroReader"
+version: "1.0.0"
+license: AGPL-3.0-only
+keywords:
+  - Zotero
+  - research papers
+  - paper summarization
+  - PDF translation
+  - text-to-speech
+  - OCR
+  - accessibility
+  - Claude
+  - Spanish
