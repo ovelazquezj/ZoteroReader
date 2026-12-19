@@ -1,5 +1,7 @@
 # ZoteroReader
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25403459.svg)](https://doi.org/10.5281/zenodo.25403459)
+
 Aplicación de escritorio que deja elegir un documento de la biblioteca local de [Zotero](https://www.zotero.org), lo resume, lo traduce completo al español y lo lee en voz alta, con cuidado de tablas, ecuaciones, figuras y cifras.
 
 Autor: Omar Francisco Velázquez Juárez · Versión 1.0.0 · Licencia GNU AGPL v3.0 (ver `LICENSE`)
